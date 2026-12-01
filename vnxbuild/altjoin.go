@@ -463,11 +463,15 @@ func (sb *sectionBuild) pruneUnrouted() (int, error) {
 	}
 	// Only the arcs the joins cut off or dropped as a duplicate piece
 	// (sb.cutArcs) leave the network; any other arc with no route stays
-	// for networkMapKey to refuse. Each of them must have lost its route.
+	// for networkMapKey to refuse.
 	drop := map[string]bool{}
 	for a := range sb.cutArcs {
 		if routed[a] {
-			return 0, fmt.Errorf("%s: arc %q was cut from a route, but a route still walks it", n.Name, a)
+			// The merge shares arcs where lines overlap: an arc cut from one
+			// route's walk that another route walks is that route's trail,
+			// not a stub. It stays.
+			sb.sharedCuts++
+			continue
 		}
 		if _, ok := n.Arcs[a]; !ok {
 			return 0, fmt.Errorf("%s: arc %q was cut from a route, but the network has no such arc", n.Name, a)

@@ -15,6 +15,7 @@ import (
 	"github.com/dave/gpt/globals"
 	"github.com/dave/gpt/kml"
 	"github.com/dave/gpt/routedata"
+	"github.com/dave/vnx/go/pkg/merge"
 	"github.com/dave/vnx/go/pkg/vnx"
 )
 
@@ -80,6 +81,7 @@ type Stats struct {
 	AltSplit                 []string
 	AltBackwards, AltCut     int
 	AltPrunedArcs            int
+	AltCutShared             int // cut arcs kept because another route walks them
 	AltLinked, AltOutAndBack []string
 	AltDirect                []string
 	AltKeptTails             []string
@@ -87,12 +89,17 @@ type Stats struct {
 	AltDuplicates            []string
 	NamedUsed                map[string]bool
 	SameWayDuplicates        []string
-	Points                   int            // section points, in the networks
-	Library                  map[string]int // library waypoints, by KMZ folder
-	LibraryRecs              map[string]int // by record type, on library waypoints
-	Rules                    int
-	LongestRuleName          string
-	Cleanup                  cleanupCounts
+	// TooShort names each segment that lies within the merge's join
+	// radius of one place (every point within merge.EndpointWarpRadiusM of
+	// its first): too short to be a line of the network, so the build
+	// leaves it out.
+	TooShort        []string
+	Points          int            // section points, in the networks
+	Library         map[string]int // library waypoints, by KMZ folder
+	LibraryRecs     map[string]int // by record type, on library waypoints
+	Rules           int
+	LongestRuleName string
+	Cleanup         cleanupCounts
 	// Notes are the placed trail notes, by where they went. PlaceErrors
 	// are the notes placement could not put where their reading says: the
 	// build reports them and does not fail. Placed is the notes'
@@ -117,6 +124,8 @@ type sectionBuild struct {
 	// duplicate piece.
 	cutArcs map[string]bool
 	dupArcs map[string]bool
+	// sharedCuts counts the cut arcs another route still walks.
+	sharedCuts int
 	// The trail notes: the section's Wikiexplora pages, the notes about the
 	// section as a whole, those about one of its points and the hazards on a
 	// point, by point index.
@@ -161,6 +170,7 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 	if err := checkBranches(data, o.Rulings); err != nil {
 		return nil, nil, err
 	}
+	st.TooShort = dropTooShort(data)
 	// Every section's segments, merged; then the joins between sections;
 	// then every section's highlights, which walk the merged arcs.
 	var sbs []*sectionBuild
@@ -207,6 +217,7 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 			return nil, nil, err
 		}
 		st.AltPrunedArcs += pruned
+		st.AltCutShared += sb.sharedCuts
 		st.SplitArcs += sb.canon.splits
 		// The map key is the top of the network's note, before the
 		// Wikiexplora link and the trail notes.
@@ -337,5 +348,85 @@ func buildNotes(ctx context.Context, o Options, data *routedata.Data, secs map[s
 	if err != nil {
 		return err
 	}
-	return placeNotes(pages, units, cache, x, secs, lib, st)
+	if err := placeNotes(pages, units, cache, x, secs, lib, st); err != nil {
+		return err
+	}
+	// The points the notes made (a place a hiker located) have no height
+	// yet: each takes the terrain height there, as every other point did.
+	for _, sb := range secs {
+		for i := range sb.net.Points {
+			if err := pointHeight(&sb.net.Points[i], o.Heights); err != nil {
+				return fmt.Errorf("%s: %w", sb.net.Name, err)
+			}
+		}
+	}
+	for _, w := range lib.waypoints {
+		if err := pointHeight(w, o.Heights); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// pointHeight gives p the height at its position when it has none.
+func pointHeight(p *vnx.Point, h *Heights) error {
+	if p.At.Ele != nil {
+		return nil
+	}
+	e, err := h.GetElevation(nil, p.At.Lat, p.At.Lon)
+	if err != nil {
+		return fmt.Errorf("point %q: %w", p.Name, err)
+	}
+	p.At.Ele = &e
+	return nil
+}
+
+// tooShort reports whether every point of s lies within the merge's join
+// radius of its first point.
+func tooShort(s *routedata.Segment) bool {
+	if len(s.Line) == 0 {
+		return false
+	}
+	a := s.Line[0]
+	for _, p := range s.Line[1:] {
+		if merge.HaversineMetres(a.Lat, a.Lon, p.Lat, p.Lon) > merge.EndpointWarpRadiusM {
+			return false
+		}
+	}
+	return true
+}
+
+// dropTooShort takes every too-short segment out of each route's segments
+// and mode lines, and names each one. The KMZ has a few (two points at one
+// place, or 12 m apart): merged, such a segment is an arc whose two ends the
+// merge cannot fold into one node, a stub no walk of its route can pass.
+func dropTooShort(data *routedata.Data) []string {
+	var out []string
+	keep := func(segs []*routedata.Segment) []*routedata.Segment {
+		var k []*routedata.Segment
+		for _, s := range segs {
+			if !tooShort(s) {
+				k = append(k, s)
+			}
+		}
+		return k
+	}
+	for _, key := range data.Keys {
+		sec := data.Sections[key]
+		seen := map[*routedata.Segment]bool{}
+		for _, rk := range sec.RouteKeys {
+			r := sec.Routes[rk]
+			for _, s := range r.All {
+				if tooShort(s) && !seen[s] {
+					seen[s] = true
+					out = append(out, fmt.Sprintf("GPT%s %q", key.Code(), s.Raw))
+				}
+			}
+			r.All = keep(r.All)
+			for _, md := range r.Modes {
+				md.Segments = keep(md.Segments)
+			}
+		}
+	}
+	return out
 }

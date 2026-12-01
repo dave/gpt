@@ -24,6 +24,21 @@ func (f *fakeHeights) GetElevation(_ *http.Client, lat, lon float64) (float64, e
 	return 500 + (lon+72)*10000 + (lat+45)*1000, nil
 }
 
+// withZero puts a zero-length segment (two points at one place, as the KMZ
+// has) between GPT01's two regular segments.
+var withZero bool
+
+// regular1 is GPT01's regular segments.
+func regular1() []*kml.Placemark {
+	ps := []*kml.Placemark{seg("RR-TL {a} [b]", line(-45, -72, -45, -71.99, 8))}
+	if withZero {
+		// One at one place, and one 12 m long run back along the line.
+		ps = append(ps, seg("RR-TL-V {a} [b]", line(-45, -71.99, -45, -71.99, 1)),
+			seg("RR-TL-A {a} [b]", line(-45, -71.99015, -45, -71.99, 1)))
+	}
+	return append(ps, seg("RR-MR {a} [b]", line(-45, -71.99, -45, -71.98, 8)))
+}
+
 // shift moves seg's lines east, for fixtureKMZ.
 var shift float64
 
@@ -67,10 +82,7 @@ func fixtureKMZ(t *testing.T, dLon float64) string {
 		Folders: []*kml.Folder{
 			{Name: "Tracks", Folders: []*kml.Folder{
 				{Name: "Regular Tracks", Folders: []*kml.Folder{
-					{Name: sec1, Placemarks: []*kml.Placemark{
-						seg("RR-TL {a} [b]", line(-45, -72, -45, -71.99, 8)),
-						seg("RR-MR {a} [b]", line(-45, -71.99, -45, -71.98, 8)),
-					}},
+					{Name: sec1, Placemarks: regular1()},
 					{Name: sec2, Placemarks: []*kml.Placemark{
 						seg("RR-TL {a} [b]", line(-44.9975, -71.99494, -44.9975, -71.985, 6)),
 					}},
@@ -324,4 +336,34 @@ func noteTexts(recs []vnx.Record) []string {
 		}
 	}
 	return out
+}
+
+// TestTooShortSegmentIsLeftOut: a segment with every point at one place, or
+// one within the join radius of its first, is no line: the build leaves it
+// out, names it, and the regular route is still one walk.
+func TestTooShortSegmentIsLeftOut(t *testing.T) {
+	withZero = true
+	defer func() { withZero = false }()
+	_, st, err := Build(context.Background(), Options{Input: fixtureKMZ(t, 1.5), Heights: NewHeights(&fakeHeights{}), Rulings: emptyRulings()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(st.TooShort) != 2 || !strings.Contains(st.TooShort[0], "RR-TL-V") || !strings.Contains(st.TooShort[1], "RR-TL-A") {
+		t.Fatalf("too-short segments %q, want the two", st.TooShort)
+	}
+}
+
+// TestPointHeight: a point with no height (a place the notes made) takes the
+// height at its position; one with a height keeps it.
+func TestPointHeight(t *testing.T) {
+	h := NewHeights(&fakeHeights{})
+	p := vnx.Point{Name: "Camp by the lake", At: vnx.Position{Lat: -45, Lon: -72}}
+	if err := pointHeight(&p, h); err != nil || p.At.Ele == nil || *p.At.Ele != 500 {
+		t.Fatalf("height %v, %v, want 500", p.At.Ele, err)
+	}
+	e := 12.0
+	q := vnx.Point{At: vnx.Position{Lat: -45, Lon: -72, Ele: &e}}
+	if err := pointHeight(&q, h); err != nil || *q.At.Ele != 12 {
+		t.Fatalf("a point with a height: %v, %v", *q.At.Ele, err)
+	}
 }

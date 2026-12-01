@@ -244,6 +244,12 @@ func (sb *sectionBuild) walkHighlights(st *Stats, rl Rulings) error {
 					Data: []vnx.Record{rec(typ, map[string]any{"mode": mode})}})
 				st.Highlights["route"]++
 				if !o.keepCut {
+					// The merge shares arcs where lines overlap, so an
+					// overlap cut from one piece can be arcs the joined walk
+					// itself runs over: those are not cut off.
+					for _, a := range jr.w.arcs {
+						o.routed[a] = true
+					}
 					for _, part := range jr.cutParts {
 						if sb.markCut(part, o.routed) {
 							st.AltCutParts = append(st.AltCutParts, fmt.Sprintf("%s: %.0f m", key, b.lenM(part.arcs)))
