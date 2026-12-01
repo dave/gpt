@@ -3,6 +3,8 @@ package vnxbuild
 import (
 	"context"
 	"fmt"
+	"io"
+	"log"
 	"math"
 	"net/http"
 	"time"
@@ -70,6 +72,8 @@ type Heights struct {
 
 // NewSRTM is Heights over go-elevations, its tiles cached in cacheDir.
 func NewSRTM(cacheDir string) (*Heights, error) {
+	// go-elevations logs every tile it reads through the standard logger.
+	log.SetOutput(io.Discard)
 	c := srtmClient()
 	s, err := geoelevations.NewSrtmWithCustomCacheDir(c, cacheDir)
 	if err != nil {
