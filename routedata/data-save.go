@@ -1747,7 +1747,7 @@ func (d *Data) SaveGaia(dpath string) error {
 		rootKmlPeakVisor := &kml.Root{
 			Xmlns: "http://www.opengis.net/kml/2.2",
 			Document: kml.Document{
-				Name: fmt.Sprintf("%s.kmz"),
+				Name: fmt.Sprintf("%s.kmz", name),
 				Folders: []*kml.Folder{
 					{
 						Name: "Points",

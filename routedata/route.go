@@ -210,7 +210,7 @@ func (r *Route) BuildNetworks() error {
 
 					// ensure segments all join in regular routes
 					if !prevMode.EndPoint.Pos.IsClose(segmentMode.StartPoint.Pos, globals.DELTA) {
-						return fmt.Errorf("%q and %q are %dm apart", prev.Raw, segment.Raw, prevMode.EndPoint.Pos.Distance(segmentMode.StartPoint.Pos)*1000)
+						return fmt.Errorf("%q and %q are %.0fm apart", prev.Raw, segment.Raw, prevMode.EndPoint.Pos.Distance(segmentMode.StartPoint.Pos)*1000)
 					}
 
 					node := &Node{
