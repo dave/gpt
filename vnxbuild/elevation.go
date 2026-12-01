@@ -16,7 +16,8 @@ import (
 const srtmTimeout = 2 * time.Minute
 
 // checkedStatus fails every reply that is not 200 OK, so go-elevations never
-// stores an error page as a tile.
+// stores an error page as a tile. A redirect passes, for the client to
+// follow (srtmClient follows one on the same host only).
 type checkedStatus struct{ next http.RoundTripper }
 
 func (t checkedStatus) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -24,17 +25,39 @@ func (t checkedStatus) RoundTrip(r *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
-		return nil, fmt.Errorf("GET %s: %s", r.URL, resp.Status)
+	switch resp.StatusCode {
+	case http.StatusOK:
+		return resp, nil
+	case http.StatusMovedPermanently, http.StatusFound, http.StatusSeeOther,
+		http.StatusTemporaryRedirect, http.StatusPermanentRedirect:
+		if resp.Header.Get("Location") != "" {
+			return resp, nil
+		}
 	}
-	return resp, nil
+	resp.Body.Close()
+	return nil, fmt.Errorf("GET %s: %s", r.URL, resp.Status)
 }
 
-// srtmClient is the HTTP client for SRTM: a timeout, and a non-200 reply is
-// an error.
+// maxRedirects is how many redirects one SRTM request may follow.
+const maxRedirects = 5
+
+// srtmClient is the HTTP client for SRTM: a timeout, a redirect followed
+// only on the same host (the SRTM server adds a missing trailing slash with
+// a 301), and any other non-200 reply is an error.
 func srtmClient() *http.Client {
-	return &http.Client{Timeout: srtmTimeout, Transport: checkedStatus{http.DefaultTransport}}
+	return &http.Client{
+		Timeout:   srtmTimeout,
+		Transport: checkedStatus{http.DefaultTransport},
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= maxRedirects {
+				return fmt.Errorf("GET %s: more than %d redirects", via[0].URL, maxRedirects)
+			}
+			if req.URL.Host != via[0].URL.Host {
+				return fmt.Errorf("GET %s: redirected to another host, %s", via[0].URL, req.URL.Host)
+			}
+			return nil
+		},
+	}
 }
 
 // Heights is the SRTM lookup the build uses: every height is a number, or an
