@@ -49,9 +49,9 @@ func fixtureGrid(x, y, c, r int) float32 {
 	return float32(100 + 0.37*float64(c) + 1.3*float64(r) + 7*float64(x%5) - 3*float64(y%7) + float64((c*31+r*17)%11)/4)
 }
 
-// TestSampleBilinearMatchesTheOldSampler: on made-up tiles, the heights are
-// the ones Viatrail's DEM sampler (pkg/demsample.SamplePoint, z12) gave for
-// the same grid, two of them on a tile edge, where a tap reads the
+// TestSampleBilinearMatchesTheOldSampler: on made-up 256-pixel tiles at
+// zoom 12, the heights are the ones Viatrail's DEM sampler
+// (pkg/demsample.SamplePoint, z12) gave for the same grid, two of them on a tile edge, where a tap reads the
 // neighbouring tile.
 func TestSampleBilinearMatchesTheOldSampler(t *testing.T) {
 	tile := func(k tileXY) (*terrariumGrid, error) {
@@ -71,7 +71,7 @@ func TestSampleBilinearMatchesTheOldSampler(t *testing.T) {
 		{-45.05, -71.98242, 280.74695987775436},
 		{-45.05, -71.982425, 282.0241707055584},
 	} {
-		got, err := sampleBilinear(c.lat, c.lon, tile)
+		got, err := sampleBilinear(c.lat, c.lon, 12, tile)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -135,7 +135,7 @@ func TestTerrariumFetchCache(t *testing.T) {
 	if e, err := h2.GetElevation(nil, lat, lon); err != nil || e != 810.25 || tr2.Fetched != 0 {
 		t.Fatalf("from the cache: %v, %v, %d fetched", e, err, tr2.Fetched)
 	}
-	files, _ := filepath.Glob(filepath.Join(dir, "12", "*", "*.png"))
+	files, _ := filepath.Glob(filepath.Join(dir, "13", "*", "*.png"))
 	if len(files) != 1 {
 		t.Errorf("cache files %v, want one", files)
 	}
@@ -146,7 +146,7 @@ func TestTerrariumFetchCache(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, err = h.GetElevation(nil, lat, lon)
-		if err == nil || !strings.Contains(err.Error(), c.want) || !strings.Contains(err.Error(), srv.URL+"/12/") {
+		if err == nil || !strings.Contains(err.Error(), c.want) || !strings.Contains(err.Error(), srv.URL+"/13/") {
 			t.Errorf("%s: %v, want an error naming the tile URL with %q", c.mode, err, c.want)
 		}
 	}
@@ -155,10 +155,54 @@ func TestTerrariumFetchCache(t *testing.T) {
 	empty := t.TempDir()
 	h3, _, _ := NewTerrarium(srv.URL, empty)
 	h3.GetElevation(nil, lat, lon)
-	if files, _ := filepath.Glob(filepath.Join(empty, "12", "*", "*.png")); len(files) != 0 {
+	if files, _ := filepath.Glob(filepath.Join(empty, "13", "*", "*.png")); len(files) != 0 {
 		t.Errorf("a failed fetch cached %v", files)
 	}
 	if _, err := os.Stat(empty); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// globalPixel is a made-up height of pixel (gx, gy) on the grid that a
+// 512-pixel tile at zoom 12 and a 256-pixel tile at zoom 13 share.
+func globalPixel(gx, gy int) float32 {
+	return float32(200 + 0.21*float64(gx%1000) + 0.9*float64(gy%700) + float64((gx*13+gy*7)%17)/8)
+}
+
+// TestZoom13MatchesTheOldZoom12Sample: a 256-pixel tile at zoom 13 is the
+// pixel grid of the old 512-pixel tile at zoom 12, so sampling it at zoom 13
+// gives exactly the heights Viatrail's DEM sampler (demsample.SamplePoint at
+// z12 on 512-pixel tiles) gave on the same grid; two points are on a zoom 13
+// tile edge inside a zoom 12 tile, two on a zoom 12 tile edge.
+func TestZoom13MatchesTheOldZoom12Sample(t *testing.T) {
+	if terrariumZoom != 13 {
+		t.Fatalf("terrariumZoom is %d, want 13", terrariumZoom)
+	}
+	tile := func(k tileXY) (*terrariumGrid, error) {
+		g := &terrariumGrid{cols: 256, rows: 256, elev: make([]float32, 256*256)}
+		for r := 0; r < 256; r++ {
+			for c := 0; c < 256; c++ {
+				g.elev[r*256+c] = globalPixel(k.x*256+c, k.y*256+r)
+			}
+		}
+		return g, nil
+	}
+	for _, c := range []struct{ lat, lon, want float64 }{
+		{-45.123456, -72.0654321, 785.4186589869529},
+		{-45.1, -72, 482.4581618259074},
+		{-44.99, -71.9999, 295.10278456776996},
+		{-45.0809, -72.1582, 356.5874819740051},
+		{-45.05, -71.98242, 761.790244880033},
+		{-45.05, -71.982425, 761.798692024609},
+		{-45.05, -71.9912109, 751.1413386787963},
+		{-45.05, -71.99121, 751.1398183588055},
+	} {
+		got, err := sampleBilinear(c.lat, c.lon, terrariumZoom, tile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != c.want {
+			t.Errorf("%v,%v: %v, want %v", c.lat, c.lon, got, c.want)
+		}
 	}
 }

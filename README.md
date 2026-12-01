@@ -132,7 +132,7 @@ note readings) and `wiki-photos` (pages and photos for `-photos`).
 Every height in the file (each line point, node and waypoint) comes from the
 [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/), in the
 Terrarium encoding (`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`,
-public, no key): sampled at zoom 12 by bilinear interpolation between the
+public, no key): sampled at zoom 13 (the pixel grid of a 512-pixel tile at zoom 12) by bilinear interpolation between the
 four pixel centres around the point. The KMZ's own altitudes are not used.
 A tile that cannot be fetched or decoded stops the build, naming its URL.
 

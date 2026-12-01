@@ -19,13 +19,16 @@ import (
 // Mapzen / Tilezen joerd terrain tiles): a 256-pixel PNG per web-mercator
 // tile, each pixel's height R*256 + G + B/256 - 32768 metres. A point is
 // sampled at terrariumZoom by bilinear interpolation between the four pixel
-// centres around it, which may lie in up to four tiles.
+// centres around it, which may lie in up to four tiles. A 256-pixel tile at
+// zoom 13 has the pixel grid of a 512-pixel tile at zoom 12: the grid
+// Viatrail's own DEM sampled, so the heights match its samples where the
+// data agree.
 
 // TerrariumURL is the public tile set, read without a key.
 const TerrariumURL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium"
 
 // terrariumZoom is the zoom every point is sampled at.
-const terrariumZoom = 12
+const terrariumZoom = 13
 
 // terrariumTimeout bounds one tile download.
 const terrariumTimeout = 2 * time.Minute
@@ -73,7 +76,7 @@ func (t *Terrarium) GetElevation(_ *http.Client, lat, lon float64) (float64, err
 	if math.IsNaN(lat) || math.IsNaN(lon) || lat < -85.0511 || lat > 85.0511 || lon < -180 || lon > 180 {
 		return 0, fmt.Errorf("%v,%v is outside the terrain tiles", lat, lon)
 	}
-	return sampleBilinear(lat, lon, t.tile)
+	return sampleBilinear(lat, lon, terrariumZoom, t.tile)
 }
 
 // project is a point's fractional web-mercator tile coordinates at zoom z.
@@ -107,9 +110,8 @@ func resolveAxis(idx, size, t, z int) (tile, local int) {
 }
 
 // sampleBilinear is the height at a point by pixel-centre bilinear
-// interpolation at terrariumZoom, from the grids tile gives.
-func sampleBilinear(lat, lon float64, tile func(tileXY) (*terrariumGrid, error)) (float64, error) {
-	z := terrariumZoom
+// interpolation at zoom z, from the grids tile gives.
+func sampleBilinear(lat, lon float64, z int, tile func(tileXY) (*terrariumGrid, error)) (float64, error) {
 	xf, yf := project(lat, lon, z)
 	tx, ty := int(math.Floor(xf)), int(math.Floor(yf))
 	n := 1 << z
