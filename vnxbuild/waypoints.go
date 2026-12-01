@@ -62,7 +62,8 @@ type library struct {
 }
 
 type libraryTown struct {
-	w *vnx.Point
+	w      *vnx.Point
+	placed []*placedNote
 }
 
 type libraryName struct {

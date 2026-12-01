@@ -29,23 +29,34 @@ func run(args []string) error {
 	fs := flag.NewFlagSet("gpt-vnx", flag.ContinueOnError)
 	input := fs.String("input", "GPT Master.kmz", "the GPT master KMZ")
 	out := fs.String("out", "out", "the output directory")
-	cache := fs.String("cache", "", "the cache directory (default ~/.gpt-cache-YYYY-MM)")
+	cache := fs.String("cache", "", "the trail notes readings cache (default ~/.gpt-cache-YYYY-MM/notes-analysis)")
+	notes := fs.Bool("notes", true, "build the trail notes from the wiki snapshot")
+	manifest := fs.String("wiki-snapshot", "", "the wiki snapshot manifest (default wiki-snapshot.json next to the KMZ)")
+	refresh := fs.Bool("wiki-refresh", false, "download the wiki pages into a new snapshot next to the KMZ, write the manifest, and stop")
+	analyse := fs.Bool("analyse", true, "read the trail notes units with no cached reading through the AI provider")
+	reanalyse := fs.Bool("reanalyse", false, "read every trail notes unit again")
+	ai := fs.String("ai", "anthropic", "the AI provider: anthropic (ANTHROPIC_API_KEY) or claude-code (the claude CLI)")
+	aiModel := fs.String("ai-model", vnxbuild.DefaultModel, "the model the readings use")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if fs.NArg() > 0 {
 		return fmt.Errorf("unexpected arguments %q", fs.Args())
 	}
-	dir := *cache
-	if dir == "" {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return fmt.Errorf("finding the home directory for the cache: %w", err)
-		}
-		now := time.Now()
-		dir = filepath.Join(home, fmt.Sprintf(".gpt-cache-%04d-%02d", now.Year(), now.Month()))
+	mf := *manifest
+	if mf == "" {
+		mf = filepath.Join(filepath.Dir(*input), vnxbuild.WikiSnapshotFile)
 	}
-	eleDir := filepath.Join(dir, "elevations")
+	if *refresh {
+		return vnxbuild.RefreshWiki(*input, mf, time.Now().Format("2006-01-02"))
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return fmt.Errorf("finding the home directory for the caches: %w", err)
+	}
+	now := time.Now()
+	gptCache := filepath.Join(home, fmt.Sprintf(".gpt-cache-%04d-%02d", now.Year(), now.Month()))
+	eleDir := filepath.Join(gptCache, "elevations")
 	if err := os.MkdirAll(eleDir, 0o777); err != nil {
 		return err
 	}
@@ -53,7 +64,18 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	doc, st, err := vnxbuild.Build(context.Background(), vnxbuild.Options{Input: *input, Heights: h, Rulings: vnxbuild.GPTRulings()})
+	o := vnxbuild.Options{Input: *input, Heights: h, Rulings: vnxbuild.GPTRulings()}
+	if *notes {
+		a := vnxbuild.AnalyseOptions{Analyse: *analyse, Reanalyse: *reanalyse, CacheDir: *cache, Log: os.Stdout}
+		if a.CacheDir == "" {
+			a.CacheDir = filepath.Join(gptCache, "notes-analysis")
+		}
+		// The provider (and its key) is checked when there is a unit to
+		// read, before the first call.
+		a.Open = func() (vnxbuild.Provider, error) { return vnxbuild.NewProvider(*ai, *aiModel) }
+		o.Notes = &vnxbuild.NotesOptions{Manifest: mf, Analyse: a}
+	}
+	doc, st, err := vnxbuild.Build(context.Background(), o)
 	if err != nil {
 		return err
 	}
@@ -69,6 +91,13 @@ func run(args []string) error {
 	fmt.Printf("highlights: %v\n", st.Highlights)
 	for _, s := range st.AltSplit {
 		fmt.Println("  in pieces:", s)
+	}
+	// Placement errors are reported, not fatal (#1274 C1).
+	for _, e := range st.PlaceErrors {
+		fmt.Println("  placement:", e)
+	}
+	if *notes {
+		fmt.Printf("trail notes: %s; placed %v; %d placement errors\n", st.TrailNotes, st.Notes, len(st.PlaceErrors))
 	}
 	return nil
 }

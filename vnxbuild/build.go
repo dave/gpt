@@ -55,6 +55,15 @@ type Options struct {
 	Input   string   // the KMZ
 	Heights *Heights // SRTM heights: routedata's scan and the merge's fill
 	Rulings Rulings
+	// Notes builds the trail notes; nil builds none.
+	Notes *NotesOptions
+}
+
+// NotesOptions are the trail notes step's: the wiki snapshot's manifest
+// (its page folder is next to the KMZ) and how the readings are made.
+type NotesOptions struct {
+	Manifest string
+	Analyse  AnalyseOptions
 }
 
 // Stats is what the build produced, for the log and the tests.
@@ -85,6 +94,14 @@ type Stats struct {
 	Rules                    int
 	LongestRuleName          string
 	Cleanup                  cleanupCounts
+	// Notes are the placed trail notes, by where they went. PlaceErrors
+	// are the notes placement could not put where their reading says: the
+	// build reports them and does not fail (audit C1). Placed is the notes'
+	// text as placed, for checkTrailNotesOnce.
+	Notes       map[string]int
+	PlaceErrors []placeError
+	Placed      placedText
+	TrailNotes  string // the wiki snapshot and its digest
 }
 
 // sectionBuild is one section's network while it is built.
@@ -101,6 +118,13 @@ type sectionBuild struct {
 	// duplicate piece.
 	cutArcs map[string]bool
 	dupArcs map[string]bool
+	// The trail notes: the section's Wikiexplora pages, the notes about the
+	// section as a whole, those about one of its points and the hazards on a
+	// point, by point index.
+	page    []*notesPage
+	placed  []*placedNote
+	points  map[int][]*placedNote
+	hazards map[int][]string
 }
 
 // loadKMZ reads the KMZ, its sha-256, and scans it with routedata, SRTM
@@ -134,7 +158,7 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 		return nil, nil, err
 	}
 	st := &Stats{Source: filepath.Base(o.Input), SHA256: sum, Highlights: map[string]int{},
-		Library: map[string]int{}, LibraryRecs: map[string]int{}}
+		Library: map[string]int{}, LibraryRecs: map[string]int{}, Notes: map[string]int{}}
 	if err := checkBranches(data, o.Rulings); err != nil {
 		return nil, nil, err
 	}
@@ -173,6 +197,11 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	if o.Notes != nil {
+		if err := buildNotes(ctx, o, data, secs, lib, st); err != nil {
+			return nil, nil, err
+		}
+	}
 	for _, sb := range sbs {
 		pruned, err := sb.pruneUnrouted()
 		if err != nil {
@@ -180,14 +209,21 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 		}
 		st.AltPrunedArcs += pruned
 		st.SplitArcs += sb.canon.splits
-		// The map key is the top of the network's note (#1262; Dave,
-		// B-518). The trail notes will follow it (mapKeyNote, T3); with
-		// none yet, the note is the key alone.
+		// The map key is the top of the network's note, before the
+		// Wikiexplora link and the trail notes (#1262; Dave, B-518).
 		key, err := networkMapKey(&sb.net)
 		if err != nil {
 			return nil, nil, err
 		}
-		sb.net.Data = withNote(key, sb.net.Data)
+		note := key
+		if o.Notes != nil {
+			notes, err := sb.notes()
+			if err != nil {
+				return nil, nil, err
+			}
+			note = mapKeyNote(notes, key)
+		}
+		sb.net.Data = withNote(note, sb.net.Data)
 		doc.Networks = append(doc.Networks, sb.net)
 		st.Nodes += len(sb.net.Nodes)
 		st.Arcs += len(sb.net.Arcs)
@@ -212,11 +248,21 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 		return nil, nil, err
 	}
 	st.Cleanup.Highlights = countHighlights(doc)
+	if o.Notes != nil {
+		// Every content sentence of the notes is on the document once.
+		if _, err := checkTrailNotesOnce(doc, st.Placed); err != nil {
+			return nil, nil, fmt.Errorf("the trail notes: %w", err)
+		}
+	}
 	st.Networks = len(doc.Networks)
 	if err := checkNamedRoutes(st.NamedUsed, o.Rulings); err != nil {
 		return nil, nil, err
 	}
-	if err := doc.SetAppKey(SourceKey, map[string]any{"file": st.Source, "sha256": st.SHA256}); err != nil {
+	source := map[string]any{"file": st.Source, "sha256": st.SHA256}
+	if o.Notes != nil {
+		source["trail_notes"] = st.TrailNotes
+	}
+	if err := doc.SetAppKey(SourceKey, source); err != nil {
 		return nil, nil, err
 	}
 	return doc, st, nil
@@ -230,6 +276,7 @@ func addSection(ctx context.Context, section *routedata.Section, h *Heights, st 
 		return nil, err
 	}
 	sb := &sectionBuild{section: section, canon: c, segIDs: map[*routedata.Segment]int{},
+		points: map[int][]*placedNote{}, hazards: map[int][]string{},
 		net: vnx.Network{Folder: gptFolder, Name: section.FolderName()}}
 	// Report each segment a route has twice the same way round (the same
 	// points in the same order): a line the KMZ holds twice, not a way back.
@@ -257,14 +304,39 @@ func addSection(ctx context.Context, section *routedata.Section, h *Heights, st 
 	return sb, nil
 }
 
-// Write writes doc as a VNX file at path.
+// Write writes doc as a VNX file at path. A data type that uses phrases is
+// refused (#1241).
 func Write(path string, doc *vnx.Document) error {
 	b, err := vnx.Encode(doc)
 	if err != nil {
 		return fmt.Errorf("encoding %s: %w", path, err)
 	}
+	if _, err := checkNoTypePhrases(b); err != nil {
+		return err
+	}
 	if err := os.WriteFile(path, b, 0o644); err != nil {
 		return err
 	}
 	return nil
+}
+
+// buildNotes reads the wiki snapshot, makes or loads a reading of every unit,
+// and places the notes on the sections, their points and the towns.
+func buildNotes(ctx context.Context, o Options, data *routedata.Data, secs map[string]*sectionBuild, lib *library, st *Stats) error {
+	manifest, err := os.ReadFile(o.Notes.Manifest)
+	if err != nil {
+		return fmt.Errorf("the wiki snapshot manifest: %w", err)
+	}
+	snap, pages, units, err := loadNotes(o.Notes.Manifest, filepath.Dir(o.Input))
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256(manifest)
+	st.TrailNotes = fmt.Sprintf("Wikiexplora snapshot %s, %s sha-256 %x", snap.Date, filepath.Base(o.Notes.Manifest), sum)
+	x := sectionPlaces(data)
+	cache, err := analyse(ctx, o.Notes.Analyse, units, x)
+	if err != nil {
+		return err
+	}
+	return placeNotes(pages, units, cache, x, secs, lib, st)
 }
