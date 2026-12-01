@@ -136,16 +136,20 @@ func TestNetworkMarkRows(t *testing.T) {
 	}
 }
 
-// TestMapKeyNoteStartsWithTheKey (B-518): the key is the top of the note.
+// TestMapKeyNoteStartsWithTheKey (B-518): the key is the top of the note,
+// and the photo pass still finds the Wikiexplora link after it.
 func TestMapKeyNoteStartsWithTheKey(t *testing.T) {
 	key := "| | |\n|---|---|\n| [](viatrail-style:line?hue=0&intensity=intense) | Regular route |"
-	notes := "Wikiexplora: [GPT07](https://www.wikiexplora.com/GPT07)\n\nFrom the page."
+	notes := "Wikiexplora: [GPT07](" + wikiBase + "/GPT07)\n\nFrom the page."
 	got := mapKeyNote(notes, key)
 	if !strings.HasPrefix(got, key+"\n\n") {
 		t.Fatalf("the note does not start with the key:\n%s", got)
 	}
 	if !strings.HasSuffix(got, notes) {
 		t.Fatalf("the notes do not follow the key:\n%s", got)
+	}
+	if m := sectionLinkRe.FindStringSubmatch(got); m == nil || m[2] != "07" {
+		t.Fatalf("sectionLinkRe does not find GPT07 below the key:\n%s", got)
 	}
 }
 

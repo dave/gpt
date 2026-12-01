@@ -37,6 +37,7 @@ func run(args []string) error {
 	reanalyse := fs.Bool("reanalyse", false, "read every trail notes unit again")
 	ai := fs.String("ai", "anthropic", "the AI provider: anthropic (ANTHROPIC_API_KEY) or claude-code (the claude CLI)")
 	aiModel := fs.String("ai-model", vnxbuild.DefaultModel, "the model the readings use")
+	photos := fs.Bool("photos", false, "fetch each section's Wikiexplora photos and write gpt.vnz with them")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -59,6 +60,9 @@ func run(args []string) error {
 	eleDir := filepath.Join(gptCache, "elevations")
 	if err := os.MkdirAll(eleDir, 0o777); err != nil {
 		return err
+	}
+	if *photos && !*notes {
+		return fmt.Errorf("-photos needs -notes: a section's photos are found by its note's Wikiexplora link")
 	}
 	h, err := vnxbuild.NewSRTM(eleDir)
 	if err != nil {
@@ -83,7 +87,14 @@ func run(args []string) error {
 		return err
 	}
 	path := filepath.Join(*out, "gpt.vnx")
-	if err := vnxbuild.Write(path, doc); err != nil {
+	if *photos {
+		path = filepath.Join(*out, "gpt.vnz")
+		rep, err := vnxbuild.WriteWithPhotos(path, doc, filepath.Join(gptCache, "wiki-photos"))
+		if err != nil {
+			return err
+		}
+		fmt.Printf("photos: %d files on %d sections (%d refs), %d bytes\n", rep.Photos, rep.Sections, rep.Refs, rep.Bytes)
+	} else if err := vnxbuild.Write(path, doc); err != nil {
 		return err
 	}
 	fmt.Printf("%s: %s sha-256 %s; %d networks, %d nodes, %d arcs (%d cut), %d cross-section joins (%d cuts)\n",

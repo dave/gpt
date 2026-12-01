@@ -523,7 +523,9 @@ func TestSectionNoteStartsWithTheLink(t *testing.T) {
 	if !strings.HasPrefix(md, want) {
 		t.Errorf("the section note starts\n%q\nwant\n%q", md[:min(len(md), len(want))], want)
 	}
-	// The photo pass's sectionLinkRe check comes back with -photos (T4).
+	if m := sectionLinkRe.FindStringSubmatch(md); m == nil || m[1] != "07" {
+		t.Errorf("sectionLinkRe does not find GPT07 in the section note")
+	}
 }
 
 // A reading names a route in every way the page does: "RH" and "RP" for the
