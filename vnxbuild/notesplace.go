@@ -21,7 +21,7 @@ import (
 //   - one track-file place: that point's notes;
 //   - a coordinate a hiker gave for a camp, water, shop, lodging or
 //     viewpoint the track files lack: a new point there, with a Hiker
-//     report record (#1092);
+//     report record;
 //   - another coordinate: the point within 300 m of it, else a new point;
 //   - a note about the section as a whole (scope "section"): the section's
 //     notes, whatever places or routes it names;
@@ -34,8 +34,7 @@ import (
 //     under its part of the page, once. Its header names its routes in
 //     words; no route piece carries a note.
 //
-// Each note goes on exactly ONE item (Dave, 2026-11-18: "Notes should never
-// be duplicated in the GPT file"): every placement goes through put, and
+// Each note goes on exactly ONE item: every placement goes through put, and
 // checkPlacedOnce fails the build otherwise. Units are placed page by page,
 // in snapshot order; the section of the page that places a unit first is
 // its home, the section its notes go on. A copy of placed text, from
@@ -149,8 +148,7 @@ func put(pn *placedNote, d noteDest) {
 }
 
 // checkPlacedOnce is an error naming every note that went on a number of
-// items other than one (Dave, 2026-11-18: "Notes should never be duplicated
-// in the GPT file").
+// items other than one.
 func checkPlacedOnce(ns []*placedNote) error {
 	var bad []string
 	for _, pn := range ns {
@@ -359,7 +357,7 @@ func placeNotes(pages []*notesPage, units []*notesUnit, cache map[string]unitRea
 			}
 			// onSection puts the note on a section's own notes. A section
 			// is not one place, so a hazard marks nothing there: the
-			// warning stays in the note's text (Dave, 2026-11-18).
+			// warning stays in the note's text.
 			onSection := func(sb *sectionBuild) string {
 				put(pn, sectionDest(sb))
 				st.Notes["section"]++
@@ -400,9 +398,7 @@ func placeNotes(pages []*notesPage, units []*notesUnit, cache map[string]unitRea
 				st.Notes["stretch"]++
 				return "on a stretch"
 			}
-			// place puts the note on the one item its reading says (Dave,
-			// 2026-11-18: "Notes should never be duplicated in the GPT
-			// file"), and says where it went. Its home is the section of
+			// place puts the note on the one item its reading says, and says where it went. Its home is the section of
 			// the page that places its unit.
 			place := func() string {
 				if len(pts) > 0 {
@@ -499,13 +495,13 @@ func subSeason(sub string) (string, error) {
 
 // pageDate is the date a reading gives a note whose text has no date and
 // sits under no season: the reader says so, and the note is dated by the
-// snapshot ("wiki 2026-11-17"). An empty date stays an error in a log part,
-// so a date the reader missed is never covered up (#907, GPT20's preamble).
+// snapshot. An empty date stays an error in a log part,
+// so a date the reader missed is never covered up (GPT20's preamble).
 const pageDate = "page"
 
 // nonLogParts are the parts of a page that are not a dated log: what they
 // say is as of the page. A note there with no date of its own is dated by
-// the snapshot ("wiki 2026-11-17"): the page gives no other date.
+// the snapshot: the page gives no other date.
 var nonLogParts = map[string]bool{
 	"Overview": true,
 	"Permits, Entry Fees and Right-of-Way Issues": true,
@@ -515,8 +511,7 @@ var nonLogParts = map[string]bool{
 
 // noteDate is the date a note's header shows and the day it sorts by. Its
 // own date first; with none, its season sub-part's season ("2024/25"); in a
-// part that is not a log, or when the reading says "page", the snapshot's
-// ("wiki 2026-11-17"). No other date is made up: a note with none, "page"
+// part that is not a log, or when the reading says "page", the snapshot's. No other date is made up: a note with none, "page"
 // under a season, or a date this cannot read, is an error.
 func noteDate(u *notesUnit, n noteReading) (date, key string, err error) {
 	season, err := subSeason(u.Sub)
@@ -585,12 +580,12 @@ func dateKey(d string) (string, error) {
 	return t.Format("2006-01-02"), nil
 }
 
-// stretchHighlight is a hiker-report stretch: records only (#161). Its note
+// stretchHighlight is a hiker-report stretch: records only. Its note
 // as a Note (the note's title is the bold head of its markdown), its hazard,
-// then its Hiker report record (#1092: no Tag). It has no Route: a stretch
+// then its Hiker report record. It has no Route: a stretch
 // is not a route. The report comes last: it and the Note are both secondary
 // marks, so with no primary mark the map draws the first in record order
-// (db.MapMarks), and a stretch drew its Note before #1092.
+// (the Note).
 func stretchHighlight(walk []vnx.Pass, pn *placedNote) vnx.Highlight {
 	data := []vnx.Record{rec(typeNote, map[string]any{"text": pn.md})}
 	if pn.hazard != "" {
@@ -601,8 +596,8 @@ func stretchHighlight(walk []vnx.Pass, pn *placedNote) vnx.Highlight {
 }
 
 // addNoteRecords adds notes to an item's records as Note records, newest
-// first, each followed by its hazard. A highlight has no notes of its own
-// (#161); a point's or town's own notes become its first Note.
+// first, each followed by its hazard. A highlight has no notes of its
+// own; a point's or town's own notes become its first Note.
 func addNoteRecords(data *[]vnx.Record, ns []*placedNote) {
 	for _, n := range sortNotes(ns) {
 		*data = append(*data, rec(typeNote, map[string]any{"text": n.md}))
@@ -623,9 +618,9 @@ func newPlaceName(np newPlace) string {
 }
 
 // newPlaceRecords is a new place's records by its type, with the Hiker
-// report record that says a hiker reported it (#1092: no Tag), after the
+// report record that says a hiker reported it, after the
 // type's record. A point that holds only the report (the note placer's
-// coordinate point) keeps it first, before its notes: before #1092 its tag
+// coordinate point) keeps it first, before its notes: before its tag
 // drew message-circle whatever notes it held, and the report, first of its
 // secondary marks, still draws it.
 func newPlaceRecords(typ string) []vnx.Record {

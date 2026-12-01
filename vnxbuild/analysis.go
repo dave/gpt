@@ -15,7 +15,7 @@ import (
 )
 
 // The trail notes readings, made through an AI provider with the user's own
-// account (Dave, 2026-12-02) and cached one file per unit.
+// account and cached one file per unit.
 
 //go:embed prompt.md
 var notesPrompt string
@@ -37,7 +37,7 @@ type RetryError struct {
 func (e *RetryError) Error() string { return fmt.Sprintf("%v (retry after %s)", e.Err, e.Wait) }
 func (e *RetryError) Unwrap() error { return e.Err }
 
-// The error policy (#1274 I6).
+// The error policy.
 const (
 	// callTimeout bounds one call to the provider.
 	callTimeout = 10 * time.Minute

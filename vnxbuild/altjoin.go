@@ -1,7 +1,6 @@
 package vnxbuild
 
-// Joining an option's or variant's pieces into one walk (Dave, Q-630 "join
-// if possible"; the geometry of the 27 left in pieces, 2026-11-25). The
+// Joining an option's or variant's pieces into one walk (the geometry of the 27 left in pieces). The
 // segment runs (netBuilder.runs) join a segment only end to start, turning
 // round at most a run's first segment, so two kinds of pieces that do make
 // one walk stayed apart:
@@ -25,8 +24,7 @@ import (
 	"github.com/dave/vnx/go/pkg/vnx"
 )
 
-// maxStubM is the longest overshoot, stub or overlap a join cuts (Dave,
-// 2026-11-25: "up to 300 m").
+// maxStubM is the longest overshoot, stub or overlap a join cuts.
 const maxStubM = 300.0
 
 // arcWalk is a walk over arcs: nodes[i] is where arcs[i] is entered, and
@@ -227,15 +225,13 @@ func distToLineM(p vnx.Vertex, line []vnx.Vertex) float64 {
 	return best
 }
 
-// joinOpts is what one route's join may do beyond joinNext's defaults
-// (Dave's rulings, 2026-11-25): go out and back over its own ground (Q-637,
-// named routes only), cut a longer tail and keep it (Q-644, one route), and link two
-// pieces over the regular route (Q-630 widened).
+// joinOpts is what one route's join may do beyond joinNext's defaults: go out and back over its own ground (named routes only), cut a longer tail and keep it (one route), and link two
+// pieces over the regular route.
 type joinOpts struct {
 	routed     map[string]bool // arcs a route highlight walks already
 	outAndBack bool            // the walk may go back over its own ground
 	stubM      float64         // the longest stub or overlap a join cuts
-	keepCut    bool            // a cut part may lose trail: it is kept as a highlight of its own (Q-644)
+	keepCut    bool            // a cut part may lose trail: it is kept as a highlight of its own
 	regular    map[string]bool // the regular Routes' arcs, for links
 }
 

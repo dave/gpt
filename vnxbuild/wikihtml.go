@@ -1,8 +1,8 @@
 package vnxbuild
 
-// The Wikiexplora section pages as the trail notes read them (#907).
+// The Wikiexplora section pages as the trail notes read them.
 //
-// The plain text is exactly what Dave's GPT tool wrote (~/src/gpt routedata
+// The plain text is exactly what this repo's gpt tool writes (routedata
 // data-scrape.go, Scrape and getText, ported line for line onto
 // golang.org/x/net/html): the notes units are keyed by the sha-256 of that
 // text, so text that did not change keeps its reading. getText puts " [href]"
@@ -835,7 +835,7 @@ func closer(m richMark) string {
 // escapeMarkdownRune is one rune of plain text as markdown text. At the
 // start of the line it also escapes what would start a block: a heading, a
 // quote, a "+" list, a thematic break. "- " and "1. " stay: a line that
-// starts so is a list item (#907).
+// starts so is a list item.
 func escapeMarkdownRune(s string, i int, c rune, lineStart bool) string {
 	if lineStart {
 		switch c {

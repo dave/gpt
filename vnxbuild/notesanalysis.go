@@ -41,7 +41,7 @@ type noteReading struct {
 	New    []newPlace `json:"new,omitempty"`    // places a hiker located that the track files lack
 	// Scope is "section" for a note about the whole section (it goes in
 	// the section's own note whatever it names), "item" for one about a
-	// place or route; older readings have none (#907).
+	// place or route; older readings have none.
 	Scope string `json:"scope,omitempty"`
 }
 

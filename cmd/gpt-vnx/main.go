@@ -103,7 +103,7 @@ func run(args []string) error {
 	for _, s := range st.AltSplit {
 		fmt.Println("  in pieces:", s)
 	}
-	// Placement errors are reported, not fatal (#1274 C1).
+	// Placement errors are reported, not fatal.
 	for _, e := range st.PlaceErrors {
 		fmt.Println("  placement:", e)
 	}

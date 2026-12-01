@@ -12,8 +12,8 @@ import (
 
 // bareTags are the tags whose record shows as a row with the tag's own word
 // and nothing else: a point named by these alone would repeat its card rows,
-// so it has no name (lead ruling 2026-10-08). Each tag type's own word is one
-// too ("Gate", "Hot spring": tagTypeWords, #1092).
+// so it has no name. Each tag type's own word is one
+// too ("Gate", "Hot spring": tagTypeWords).
 var bareTags = func() map[string]bool {
 	m := map[string]bool{"x": true, "water": true, "settlement": true, "pass": true, "camp": true, "shop": true}
 	for w := range tagTypeWords() {
@@ -23,8 +23,7 @@ var bareTags = func() map[string]bool {
 }()
 
 // sectionPoint is a section waypoint with its short name, its notes (the
-// marks in words) and its records. Its track group and kilometre are dropped
-// (#889).
+// marks in words) and its records. Its track group and kilometre are dropped.
 func sectionPoint(w routedata.Waypoint, c *cleanupCounts) (vnx.Point, error) {
 	name, notes, ele, err := sectionPointName(w.Name)
 	if err != nil {

@@ -26,17 +26,16 @@ const gptFolder = "gpt"
 // from: its file name and sha-256.
 const SourceKey = "com.wikiexplora.gpt.source"
 
-// Rulings are Dave's rulings on single routes, by name. A build of the real
+// Rulings are the GPT's own rulings on single routes, by name. A build of the real
 // KMZ uses GPTRulings; a test of a made-up KMZ passes its own.
 type Rulings struct {
-	// PiecesKept are the out-and-backs kept in pieces (Q-645).
+	// PiecesKept are the out-and-backs kept in pieces.
 	PiecesKept map[string]bool
 	// KeptTails lets one route's join cut a longer tail that goes on to
-	// other trail, and keeps the tail as a highlight of its own (Q-638,
-	// Q-644), up to the length given in metres.
+	// other trail, and keeps the tail as a highlight of its own, up to the length given in metres.
 	KeptTails map[string]float64
 	// RegularBranches names the regular route parts that are branches, not
-	// two halves of one line (Q-592), by section code then direction.
+	// two halves of one line, by section code then direction.
 	RegularBranches map[string]map[string]string
 }
 
@@ -96,7 +95,7 @@ type Stats struct {
 	Cleanup                  cleanupCounts
 	// Notes are the placed trail notes, by where they went. PlaceErrors
 	// are the notes placement could not put where their reading says: the
-	// build reports them and does not fail (audit C1). Placed is the notes'
+	// build reports them and does not fail. Placed is the notes'
 	// text as placed, for checkTrailNotesOnce.
 	Notes       map[string]int
 	PlaceErrors []placeError
@@ -210,7 +209,7 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 		st.AltPrunedArcs += pruned
 		st.SplitArcs += sb.canon.splits
 		// The map key is the top of the network's note, before the
-		// Wikiexplora link and the trail notes (#1262; Dave, B-518).
+		// Wikiexplora link and the trail notes.
 		key, err := networkMapKey(&sb.net)
 		if err != nil {
 			return nil, nil, err
@@ -305,7 +304,7 @@ func addSection(ctx context.Context, section *routedata.Section, h *Heights, st 
 }
 
 // Write writes doc as a VNX file at path. A data type that uses phrases is
-// refused (#1241).
+// refused.
 func Write(path string, doc *vnx.Document) error {
 	b, err := vnx.Encode(doc)
 	if err != nil {

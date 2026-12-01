@@ -8,9 +8,7 @@ import (
 	"github.com/dave/vnx/go/pkg/vnx"
 )
 
-// A sample rule's name says what it does: "<match> → <effect>" (#307, Dave
-// 2026-11-03: "I want to be able to see exactly what each rule does when I'm
-// glancing down this list of rules"). The match is written by hand; the
+// A sample rule's name says what it does: "<match> → <effect>". The match is written by hand; the
 // effect is made from the rule's own style, so the name cannot drift from
 // what the rule does. Every value the rule sets is listed, line, then card,
 // then markers. A key, value, hue or icon this file has no word for fails the
@@ -53,8 +51,7 @@ var iconWords = map[string]string{
 	"lucide:message-circle":      "speech",
 }
 
-// defaultLineWidth is the app's default line width (go/pkg/core/db
-// look_defaults.go: "defaultLineStyle", Width4). A width near it (3 to 5) has
+// defaultLineWidth is the app's default line width. A width near it (3 to 5) has
 // no word; 2 or less is "thin", 6 or more "thick".
 const defaultLineWidth = 4
 
@@ -187,7 +184,7 @@ func cardEffect(l look) ([]string, error) {
 		if !isInt {
 			return nil, fmt.Errorf("importance %v is not a whole number", v)
 		}
-		// Signed, as a boost is: 0 is the default (spec 44).
+		// Signed, as a boost is: 0 is the default.
 		imp := fmt.Sprintf("%+d", n)
 		if n == 0 {
 			imp = "0"
@@ -199,7 +196,7 @@ func cardEffect(l look) ([]string, error) {
 
 // markEffect is one mark in words: "pale blue wading icon", "+2 boost", or
 // "no marker". data is whether it is a marker.data entry: one with no icon
-// keeps its type's icon (the type marker layer, #1018), so it is named by
+// keeps its type's icon (the type marker layer), so it is named by
 // what it changes, "bright marker" or "pale marker". An item mark with no
 // icon, and a shown data mark that changes nothing, are errors.
 func markEffect(m map[string]any, data bool) ([]string, error) {
@@ -270,8 +267,7 @@ func markEffect(m map[string]any, data bool) ([]string, error) {
 }
 
 // ruleEffect is a rule's action in words: its style records in the order
-// line, card, marker.item, marker.data (the app's order,
-// vnxbridge.RuleStyleRecords). A behaviour, a record of another type, a
+// line, card, marker.item, marker.data (the app's order). A behaviour, a record of another type, a
 // second record of one type, or a record that is not an object with its
 // "@type" has no word and is an error.
 func ruleEffect(r map[string]any) (string, error) {

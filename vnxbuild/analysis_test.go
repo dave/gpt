@@ -47,7 +47,7 @@ func TestParsePageGroupsUnits(t *testing.T) {
 
 // TestCutUnitsKey: the key is sha-256 of part NUL sub NUL the paragraphs
 // joined by newlines, its first 16 hex digits (the key of Viatrail's cached
-// readings, #1274 I5), and a long sub-part is cut before a report header.
+// readings), and a long sub-part is cut before a report header.
 func TestCutUnitsKey(t *testing.T) {
 	us := cutUnits("Overview", "", []string{"A.", "B."})
 	sum := sha256.Sum256([]byte("Overview\x00\x00A.\nB."))
@@ -139,7 +139,7 @@ func (f *fakeProvider) Read(ctx context.Context, system, unit string) (string, e
 	return "", fmt.Errorf("script entry %T", s)
 }
 
-// TestAnalyseThroughAFakeProvider: the error policy (#1274 I6), the cache
+// TestAnalyseThroughAFakeProvider: the error policy, the cache
 // and -analyse.
 func TestAnalyseThroughAFakeProvider(t *testing.T) {
 	for _, c := range []struct {

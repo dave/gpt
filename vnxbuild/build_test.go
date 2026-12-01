@@ -156,7 +156,7 @@ func TestBuildFixtureKMZ(t *testing.T) {
 			}
 		}
 	}
-	// T2: the section point, the library town, the data types, the rule
+	// The section point, the library town, the data types, the rule
 	// sets and each network's map key.
 	if len(n1.Points) != 1 || n1.Points[0].Name != "Camp (Lake)" {
 		t.Errorf("GPT01 points %+v, want the one camp", n1.Points)

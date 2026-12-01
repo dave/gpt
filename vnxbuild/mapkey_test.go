@@ -29,7 +29,7 @@ func terrain(t string) []vnx.Record {
 	return []vnx.Record{rec(typeTerrain, map[string]any{"terrain": t})}
 }
 
-// TestNetworkMapKeyHasTheRowsOfItsLooks (#1262): a network's key has a row
+// TestNetworkMapKeyHasTheRowsOfItsLooks: a network's key has a row
 // for each look its arcs draw, in key order, and no other; a look is
 // predicted from all the records on an arc.
 func TestNetworkMapKeyHasTheRowsOfItsLooks(t *testing.T) {
@@ -76,7 +76,7 @@ func TestNetworkMapKeyHasTheRowsOfItsLooks(t *testing.T) {
 	}
 }
 
-// TestNetworkMapKeyRefusesAnArcItCannotKey (#1262): an arc with no route,
+// TestNetworkMapKeyRefusesAnArcItCannotKey: an arc with no route,
 // or a route class the key has no row for, is an error, not a missing row.
 func TestNetworkMapKeyRefusesAnArcItCannotKey(t *testing.T) {
 	for _, c := range []struct {
@@ -85,7 +85,7 @@ func TestNetworkMapKeyRefusesAnArcItCannotKey(t *testing.T) {
 		want string
 	}{
 		{"no route", keyNet([][]vnx.Record{terrain("trail")}), `arc "a1": no route`},
-		// Audit N5: a field of the wrong type is an error, not a silent "".
+		// A field of the wrong type is an error, not a silent "".
 		{"a terrain that is not a string", keyNet([][]vnx.Record{routeRecords("R"), {rec(typeTerrain, map[string]any{"terrain": 3})}}),
 			`app.viatrail.terrain record's "terrain" is int`},
 		{"a verification with no status", keyNet([][]vnx.Record{routeRecords("R"), {rec(gptVerificationType, nil)}}),
@@ -107,7 +107,7 @@ func summitPoint() vnx.Point {
 		Data: []vnx.Record{rec(gptSummitType, nil)}}
 }
 
-// TestNetworkMarkRows (Dave, B-518): one row per marker look, the look a
+// TestNetworkMarkRows: one row per marker look, the look a
 // rule gives (Ford keeps the Crossing marker, Bridge changes it), labelled
 // by the rule, looks two rules share joined, a type no rule changes by its
 // label; in rule order.
@@ -136,7 +136,7 @@ func TestNetworkMarkRows(t *testing.T) {
 	}
 }
 
-// TestMapKeyNoteStartsWithTheKey (B-518): the key is the top of the note,
+// TestMapKeyNoteStartsWithTheKey: the key is the top of the note,
 // and the photo pass still finds the Wikiexplora link after it.
 func TestMapKeyNoteStartsWithTheKey(t *testing.T) {
 	key := "| | |\n|---|---|\n| [](viatrail-style:line?hue=0&intensity=intense) | Regular route |"
@@ -153,7 +153,7 @@ func TestMapKeyNoteStartsWithTheKey(t *testing.T) {
 	}
 }
 
-// TestMarkLookApplyRefusesWhatItCannotKey (/prep N4): a marker value of the
+// TestMarkLookApplyRefusesWhatItCannotKey: a marker value of the
 // wrong type or an unknown key is an error; darkness and outline are kept.
 func TestMarkLookApplyRefusesWhatItCannotKey(t *testing.T) {
 	var m markLook

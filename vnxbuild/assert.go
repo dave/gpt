@@ -3,7 +3,7 @@ package vnxbuild
 import "fmt"
 
 // The rule sets and the data type entry are built here as nested maps. These
-// read them back with each type checked (audit N5): a value of the wrong
+// read them back with each type checked: a value of the wrong
 // type is an error naming what was read, never a zero value.
 
 func asMap(v any, what string) (map[string]any, error) {

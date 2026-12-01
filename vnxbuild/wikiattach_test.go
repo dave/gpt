@@ -51,7 +51,7 @@ func testDoc(ns ...vnx.Network) *vnx.Document {
 		Networks: ns,
 	}
 	// writeVNZ checks the records against the document's one data type
-	// entry (#895): one type with no fields, so no record must fill one.
+	// entry: one type with no fields, so no record must fill one.
 	entry := map[string]any{"name": "GPT", "folder": gptFolder, "types": []any{
 		map[string]any{"datatype": gptExperimentalType, "label": label("Experimental", "Expérimental"), "hosts": []any{"highlight"}},
 	}}
@@ -63,7 +63,7 @@ func testDoc(ns ...vnx.Network) *vnx.Document {
 
 func TestAttachSectionPhotosAtMostTen(t *testing.T) {
 	if maxSectionPhotos != 10 {
-		t.Fatalf("maxSectionPhotos = %d, want 10 (Dave, 2026-11-13)", maxSectionPhotos)
+		t.Fatalf("maxSectionPhotos = %d, want 10", maxSectionPhotos)
 	}
 	var page []sectionPhoto
 	for i := 0; i < 12; i++ {

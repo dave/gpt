@@ -1,6 +1,6 @@
 package vnxbuild
 
-// The photo pass (#783): after gpt.vnx is written, each section network gets
+// The photo pass: after gpt.vnx is written, each section network gets
 // the photos of its Wikiexplora page as one photo record (at most
 // maxSectionPhotos; nothing is written into its notes), and the result is
 // written as gpt.vnz with the photos beside the document. Build stays
@@ -28,7 +28,7 @@ type sectionPhoto struct {
 }
 
 // maxSectionPhotos is the most photos one section's record holds: the first
-// ones in page order, after repeats are dropped (Dave, 2026-11-13).
+// ones in page order, after repeats are dropped.
 const maxSectionPhotos = 10
 
 // newSectionPhoto prepares data by the app's photo rules and names it.
@@ -75,14 +75,14 @@ type attachReport struct {
 
 // sectionLinkRe finds a section's code in the link that starts its notes
 // (sectionBuild.notes): the first line that starts with it, as the map key
-// comes before it (mapKeyNote; Dave, B-518).
+// comes before it (mapKeyNote).
 var sectionLinkRe = regexp.MustCompile(`(?m)^Wikiexplora: \[GPT([0-9A-Za-z]+)\]\(` + regexp.QuoteMeta(wikiBase) + `/GPT([0-9A-Za-z]+)\)`)
 
 // attachSectionPhotos asks photosFor for each section network's photos (once
 // per code) and adds them as one photo record at the end of the network's
 // data: no repeats, and at most maxSectionPhotos, the first in page order.
 // Only photos a record names go into the .vnz. Nothing is written into the
-// notes (Dave, 2026-11-13: no credit lines). The section code comes from the
+// notes. The section code comes from the
 // network's first Note record; one with no line that starts with the
 // section link is an error: the build no longer makes the notes this pass reads.
 func attachSectionPhotos(doc *vnx.Document, photosFor func(code string) ([]sectionPhoto, error)) (attachReport, error) {

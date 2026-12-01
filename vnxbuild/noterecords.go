@@ -7,8 +7,7 @@ import (
 )
 
 // withNote is recs with text first, as a Note record; blank text adds none.
-// Viatrail items have no notes field: a description is a Note record (spec
-// 31), and the core has none since vnx a9eadff. The build gives an item its
+// Viatrail items have no notes field: a description is a Note record, and the core has none since vnx a9eadff. The build gives an item its
 // own notes (a point's marks in words, a section's notes) when it makes the
 // item; placeNotes then adds each hiker's note on a point, route or town as
 // a Note record of its own, after the item's records, so the item's own notes

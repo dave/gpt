@@ -22,7 +22,7 @@ import (
 // repeats the point's name.
 
 // importantHazardRe finds a warning: a danger, an obstacle, or a place where
-// a hiker is not welcome. Read by Claude against all 176 notes (2026-10-31).
+// a hiker is not welcome. Read by Claude against all 176 notes.
 var importantHazardRe = regexp.MustCompile(`(?i)danger|mortal|conflict|right.of.way|not permitted|permit|illegal|aggressive|agressive|extortion|avoid!|do not|not cross|no entry|locked|destroyed|damaged|overgrown|closed|not fordable|clamber|clamper|crampling|scrambl|exposed|tidal|military|unsafe|caution|windy|snow bridge|life-threatening|exit only|not safe|escorted|marihuana|mahriuana`)
 
 var importantRouteRe = regexp.MustCompile(`^GPT([0-9]{2}[HP]?)(?:-([0-9]{2})?([A-Z]{0,2}))?`)

@@ -23,9 +23,8 @@ const (
 )
 
 // A trail note's content sentence on two items fails the build, naming it
-// and both items (Dave, 2026-11-18: "Notes should never be duplicated in the
-// GPT file"). A near copy with a prefix shares the sentence, so it fails
-// too (#976 /prep: "Overview: ").
+// and both items. A near copy with a prefix shares the sentence, so it fails
+// too.
 func TestATrailNoteOnTwoItemsFailsTheBuild(t *testing.T) {
 	doc := notesDoc("Wikiexplora: GPT07\n\n## Hikers' notes\n\n"+ferryHdr+"\n\nOverview: Notes. "+ferry,
 		ferryHdr+"\n\n"+ferry)
@@ -37,8 +36,7 @@ func TestATrailNoteOnTwoItemsFailsTheBuild(t *testing.T) {
 	}
 }
 
-// Two copies in one item fail too: copies are counted, not items (audit
-// N4).
+// Two copies in one item fail too: copies are counted, not items.
 func TestACopyInOneItemFailsTheBuild(t *testing.T) {
 	doc := notesDoc("Wikiexplora: GPT07\n\n## Hikers' notes\n\n" + ferryHdr + "\n\n" + ferry + "\n\n**Again** · 2025\n\n" + ferry)
 	_, err := checkTrailNotesOnce(doc, placedText{Sentences: []string{ferry}})
@@ -58,7 +56,7 @@ func TestATrailNoteMissingFromTheFileFailsTheBuild(t *testing.T) {
 }
 
 // A Note record whose text is not a string fails the check: it is not
-// skipped (audit N3).
+// skipped.
 func TestANoteWhoseTextIsNotAStringFailsTheCheck(t *testing.T) {
 	doc := notesDoc("Wikiexplora: GPT07")
 	doc.Networks[0].Points = []vnx.Point{{Name: "P1", Data: []vnx.Record{rec(typeNote, map[string]any{"text": 7})}}}
@@ -86,7 +84,7 @@ func TestAShortNoteOnTwoItemsFailsTheBuild(t *testing.T) {
 	}
 }
 
-// Dave's own track-file descriptions ("Camp: not confirmed") are on many
+// The track file's own descriptions ("Camp: not confirmed") are on many
 // points, but they are no placed text, so the check never sees them.
 func TestRepeatedTrackDescriptionsPassTheNotesCheck(t *testing.T) {
 	doc := notesDoc("Wikiexplora: GPT07\n\n## Hikers' notes\n\n"+ferryHdr+"\n\n"+ferry,

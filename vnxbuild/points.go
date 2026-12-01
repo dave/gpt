@@ -19,7 +19,7 @@ import (
 // item's five types (datatype.go): Junction (the GPT's "X"), Pass, Crossing (ford, bridge, zipline),
 // Building (settler's farm, puesto, building) and Packrafting (put-in,
 // take-out, rapids, ports, ferries). What fits none of these has a fieldless
-// type of its own (gptTagTypes, #1092: the GPT writes no Tag), which the rule
+// type of its own (gptTagTypes), which the rule
 // set marks.
 
 type tagSpec struct {
@@ -137,7 +137,7 @@ var tagRecords = map[string]tagSpec{
 }
 
 // localNameWarnings are the local names that hold a warning, read by Claude
-// (2026-10-31) from the 976 local names in the pinned track files. The hazard
+// from the 976 local names in the pinned track files. The hazard
 // text never repeats the name, which the point already shows.
 var localNameWarnings = map[string]string{
 	"Fundo Carren, DO NOT CAMP HERE!":                   "Do not camp here.",
@@ -238,6 +238,6 @@ func sectionRecords(raw string) ([]vnx.Record, error) {
 
 // paidTypes are the types whose "$" mark sets `paid`: the types the GPT item
 // gives a paid field (datatype.go). Shelter and Packrafting have none, as no
-// such place in the track files is marked "$" (#895), so a "$" on one sets
+// such place in the track files is marked "$", so a "$" on one sets
 // nothing.
 var paidTypes = map[string]bool{typeCamp: true, typeHotel: true}

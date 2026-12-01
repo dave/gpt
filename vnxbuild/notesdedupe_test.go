@@ -5,8 +5,7 @@ import (
 	"testing"
 )
 
-// The #976 /prep review's cases (Dave, 2026-11-18: "Notes should never be
-// duplicated in the GPT file"; the dedupe must not lose real content).
+// The review's cases.
 
 // twoPages places unit a from GPT07's page and unit b from GPT08's, one
 // note each, b's with its new places.
@@ -152,8 +151,7 @@ const (
 
 // The same author adapted one text onto two pages (Trapa Trapa on GPT09
 // and GPT10): the later copy keeps only its own sentences, in order, and
-// loses those the first page placed (Dave, 2026-11-18: notes are never
-// duplicated, and the build loses nothing).
+// loses those the first page placed (and the build loses nothing).
 func TestARewrittenCopyKeepsOnlyItsNewSentences(t *testing.T) {
 	f := newPlaceFixture(t)
 	f.twoPages(t, f.unit("aa", []string{"07"}, trapaCamp+" "+trapaShop),
@@ -244,7 +242,7 @@ func TestAnAbbreviationEndsNoSentence(t *testing.T) {
 
 // A sentence with a location link ("The bridge [3.0/1100] …") is found by
 // the document check: the key placed and the note written are normalised to
-// the same text (#976: 300 such sentences were "in the notes 0 times").
+// the same text.
 func TestALocationLinkedSentenceIsFoundByTheCheck(t *testing.T) {
 	f := newPlaceFixture(t)
 	// "[24.7 km]" is no place, so it stays escaped text; the place after it

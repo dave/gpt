@@ -1,9 +1,8 @@
 package vnxbuild
 
-// Photos from the Wikiexplora GPT section pages (#783, spec
-// features/samples/gpt-wiki-photos-spec.md). This file finds a page's content
+// Photos from the Wikiexplora GPT section pages. This file finds a page's content
 // images, fetches pages and files through a cache, and prepares each file by
-// the app's photo rules (go/pkg/core/photostore), so the store accepts it.
+// the app's photo rules, so the app's photo store accepts it.
 
 import (
 	"bytes"
@@ -30,8 +29,7 @@ type wikiPhoto struct {
 }
 
 // keepWikiPhoto chooses which content images become photos: JPEG originals
-// only, so PNG map screenshots and elevation profiles are left out (Dave,
-// 2026-11-13). To take every image, make this
+// only, so PNG map screenshots and elevation profiles are left out. To take every image, make this
 // `func(wikiPhoto) bool { return true }`.
 var keepWikiPhoto = isJPEGOriginal
 
@@ -252,8 +250,8 @@ func scaleToLongEdge(img *image.RGBA, limit int) *image.RGBA {
 	return dst
 }
 
-// exifOrientation is a copy of photostore's reader (jpeg.go: "func
-// exifOrientation"), which is not exported. It reads tag 0x0112 from IFD0 of
+// exifOrientation is the app's photo store's reader of the orientation. It
+// reads tag 0x0112 from IFD0 of
 // the first Exif APP1 segment. No Exif segment, or no orientation tag, is
 // orientation 1. data must start with a JPEG header.
 func exifOrientation(data []byte) (uint16, error) {

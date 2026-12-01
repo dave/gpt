@@ -1,7 +1,6 @@
 package vnxbuild
 
-// The map key at the top of each network's note (#1262, plan
-// features/samples/gpt-style-key-plan.md; Dave, B-518: at the top, and with
+// The map key at the top of each network's note (and with
 // the custom type markers): a table of the line looks the network's routes
 // draw and the markers its custom types draw (markkey.go), one row per
 // look, with a plain label. The builder writes only the rows of the looks
@@ -32,14 +31,14 @@ const (
 // fold (gptrules.go): a regular route red and intense on the network line's
 // width 4, an option red and normal at width 2, blue (210) on fjord, lake or
 // river terrain. Dashes stand for an experimental, approximate or unverified
-// stretch on any route, dots for a one-way water stretch (Dave, Q-615): one
+// stretch on any route, dots for a one-way water stretch: one
 // thin red row each, which checkStyleKey matches by its stripe alone, both
 // ways. "{alt}" is "Option", "Variant" or "Option or variant", as the
 // network has them (an Option and a Variant draw alike).
 //
 // The viatrail-style: scheme (here and in markkey.go's markLook.row) is the
 // Viatrail app's swatch link: the app draws each row's look as a sample.
-// It is kept as data in the note text (N6, lead ruling 2026-12-02); vnx
+// It is kept as data in the note text; vnx
 // itself does not name it.
 var keyRows = [...]string{
 	keyRegular:      "| [](viatrail-style:line?hue=0&intensity=intense) | Regular route |",
@@ -51,7 +50,7 @@ var keyRows = [...]string{
 }
 
 // mapKeyNote is notes with key first, before the Wikiexplora link and
-// every trail note (Dave, B-518). The key has no heading: its empty table
+// every trail note. The key has no heading: its empty table
 // header row is hidden by the apps.
 func mapKeyNote(notes, key string) string {
 	return key + "\n\n" + notes

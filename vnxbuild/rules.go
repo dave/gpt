@@ -6,12 +6,10 @@ import (
 	"github.com/dave/vnx/go/pkg/vnx"
 )
 
-// The rule sets, as `app.viatrail.rulesets` entries (no `version`, #955; the
-// rule shape of #943, style-records-spec R3): a rule is its match fields (name, item-types,
+// The rule sets, as `app.viatrail.rulesets` entries (no `version`): a rule is its match fields (name, item-types,
 // match-any, conditions), then its action as records: "style",
 // a list of the app's style records (app.viatrail.style.line, .card,
-// .marker.item, .marker.data; the app's go/pkg/core/vnxbridge
-// style_records.go), and "behaviour", one app.viatrail.behaviour record. The
+// .marker.item, .marker.data), and "behaviour", one app.viatrail.behaviour record. The
 // GPT rule set is written in the record shape directly (gptrules.go).
 
 const rulesetsKey = "app.viatrail.rulesets"
@@ -28,8 +26,7 @@ const (
 
 type cond map[string]any
 
-// dataCond is a data condition. A data condition has no `value` (#957;
-// rule-conditions-on-data spec §3.3).
+// dataCond is a data condition. A data condition has no `value`.
 func dataCond(typ, field, op string, operand any) cond {
 	c := cond{"field": "data", "operator": op, "type": typ}
 	if field != "" {
@@ -60,14 +57,13 @@ func styleRec(typ string, body map[string]any) map[string]any {
 }
 
 // markersRec is a marker.item or marker.data record: a VNX record body is
-// an object, so the entries go under `markers` (style-records-spec R3).
+// an object, so the entries go under `markers`.
 func markersRec(typ string, entries []any) map[string]any {
 	return styleRec(typ, map[string]any{"markers": entries})
 }
 
 // putAction writes a rule's action into o: style, the style records in the
-// app's order (line, card, marker.item, marker.data, as
-// vnxbridge.RuleStyleRecords writes them), each only when it sets something,
+// app's order (line, card, marker.item, marker.data), each only when it sets something,
 // and behaviour, when it sets something.
 func putAction(o, line, card map[string]any, itemMarkers, dataMarkers []any, behaviour map[string]any) {
 	var style []any

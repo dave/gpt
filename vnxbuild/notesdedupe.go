@@ -7,10 +7,10 @@ import (
 	"unicode/utf8"
 )
 
-// A trail note paragraph is often on two pages (#976): copied whole, under
+// A trail note paragraph is often on two pages: copied whole, under
 // another part, with a prefix ("Overview: ", "Day 5 "), or as a whole note
-// of short lines ("Camped at -35.64057, -70.78693."). Dave ruled on
-// 2026-11-18: "Notes should never be duplicated in the GPT file". The first
+// of short lines ("Camped at -35.64057, -70.78693."). A note is never in
+// the GPT file twice. The first
 // page's copy is placed; a later copy is left out (noteMarkdown, dedupe).
 //
 // A paragraph is compared by its markdown, normalised (normText): the
@@ -42,7 +42,7 @@ var listMarkerRe = regexp.MustCompile(`^\s*(?:[-+*]|[0-9]+[.)])\s+`)
 // collapsed. It reads the markdown left to right, an escape first, so an
 // escaped bracket ("\\[24.7 km\\]") is text and never starts a link: a
 // regex that let it start one joined it to the next real link and garbled
-// both (#976: 300 placed sentences "in the notes 0 times").
+// both.
 func normText(md string) string {
 	var words []string
 	for _, line := range strings.Split(md, "\n") {

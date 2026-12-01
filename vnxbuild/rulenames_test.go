@@ -9,7 +9,7 @@ import (
 )
 
 // itemMarkers is an app.viatrail.style.marker.item record with one entry:
-// item kind kind's marker. No GPT rule sets an item marker since #1092 (its
+// item kind kind's marker. No GPT rule sets an item marker since (its
 // tag rules became type rules); the rule-name and sample-check tests still
 // build one.
 func itemMarkers(kind string, marker look) map[string]any {
@@ -42,7 +42,7 @@ func TestRuleEffect(t *testing.T) {
 		{"thin", r(lineRec(look{"width": 2})), "thin line"},
 		{"thick", r(lineRec(look{"width": 6})), "thick line"},
 		{"hidden marker with a boost", r(dataMarkers("com.wikiexplora.gpt.crossing", look{}, look{"marker-type": "none", "boost": 2})), "no marker, +2 boost"},
-		// #1018: a data mark with no icon keeps its type's marker, so it is
+		// a data mark with no icon keeps its type's marker, so it is
 		// named by what it changes.
 		{"data mark, intensity only", r(
 			cardRec(look{"importance": -2}),
@@ -62,7 +62,7 @@ func TestRuleEffect(t *testing.T) {
 	for name, rule := range map[string]map[string]any{
 		"unknown hue":                   r(lineRec(look{"hue": 99})),
 		"unknown line key":              r(lineRec(look{"opacity": 0.5})),
-		"a line priority":               r(lineRec(look{"priority": 1})), // went in #877 T2
+		"a line priority":               r(lineRec(look{"priority": 1})),
 		"unknown card key":              r(cardRec(look{"halo": "yes"})),
 		"a behaviour":                   behaviour,
 		"unknown icon":                  r(itemMarkers("waypoint", look{"icon": "lucide:unicorn", "hue": 0})),
@@ -79,7 +79,7 @@ func TestRuleEffect(t *testing.T) {
 	}
 }
 
-// Every shipped GPT rule name, set by set, as the lead reviewed them (#307):
+// Every shipped GPT rule name, set by set, as the lead reviewed them:
 // testdata/gpt_line_rule_names.txt and gpt_waypoint_rule_names.txt. A change
 // to a rule's style changes its name, so the list changes with it, on purpose.
 func TestGPTRuleNamesGolden(t *testing.T) {
@@ -119,7 +119,7 @@ func TestGPTRuleNamesGolden(t *testing.T) {
 
 // Each GPT line property has one owner, except that the later Paddling rule
 // overrides route hue on wet terrain and the later One-way rule overrides
-// the dashes' stripe (Dave, Q-615). Two rules are disjoint only when each
+// the dashes' stripe. Two rules are disjoint only when each
 // tests the same data field "is" a different value, or each tests a
 // different route type present (Regular route, Option and Variant: a route
 // highlight has one route type).

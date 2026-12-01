@@ -11,7 +11,7 @@ import (
 	"github.com/dave/vnx/go/pkg/vnx"
 )
 
-// A section's network is built with vnx merge (Dave, 2026-12-02): each
+// A section's network is built with vnx merge: each
 // segment is one leg merged into the section's canon with merge.AddLeg, which
 // joins it to the lines already there (an end within 15 m of a node lands on
 // it, a line that runs along another shares its arcs, an end part-way along
@@ -146,8 +146,7 @@ type joinCounts struct {
 	Touched int // loose ends already on another section's node
 }
 
-// crossJoin is the joins between sections (Dave, Q-143: networks stay
-// apart). Each section's merge joined its own lines; a line end it left
+// crossJoin is the joins between sections. Each section's merge joined its own lines; a line end it left
 // loose (a node only one arc meets) that lies within merge.EndpointWarpRadiusM
 // of another section's geometry joins it: onto the other section's nearest
 // node in reach, else the other section's nearest line in reach is cut there

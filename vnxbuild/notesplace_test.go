@@ -145,9 +145,7 @@ func holds(ns []*placedNote, sub string) bool {
 // A note with no ref but named places goes to the nearest point of its one
 // place, or over a stretch from its first place to its last; a name the
 // index does not know is no place. A trip report never goes by a place it
-// only names: it goes on its section (Dave, 2026-11-18: "Notes should never
-// be duplicated in the GPT file"; a report is about the trail, not the
-// place it mentions).
+// only names: it goes on its section.
 func TestPlacesNoteByPlaces(t *testing.T) {
 	f := newPlaceFixture(t)
 	highlights := len(f.sb.net.Highlights)
@@ -189,12 +187,11 @@ func (f *placeFixture) highlightNotes(sub string) int {
 }
 
 // A note on the regular route goes on its section once, its header naming
-// the route; no route piece carries it (Dave, 2026-11-18: "Notes should
-// never be duplicated in the GPT file"; it was on every piece).
+// the route; no route piece carries it.
 func TestARouteNoteGoesOnItsSectionOnce(t *testing.T) {
 	f := newPlaceFixture(t)
 	f.place(t, noteReading{Title: "A", Routes: []string{"RR"}})
-	// Dave, Q-592: one Route per mode; the fixture's packrafting line is
+	// one Route per mode; the fixture's packrafting line is
 	// its first RR segment (withModes).
 	if pieces := f.sb.routes["RR"]; len(pieces) != 2 {
 		t.Fatalf("the regular route has %d Routes, want 2 (hiking, packrafting)", len(pieces))
@@ -210,8 +207,7 @@ func TestARouteNoteGoesOnItsSectionOnce(t *testing.T) {
 	}
 }
 
-// A note on several routes goes on its section once, its header naming each
-// (Dave, 2026-11-18: "Notes should never be duplicated in the GPT file").
+// A note on several routes goes on its section once, its header naming each.
 func TestMultiRouteNote(t *testing.T) {
 	f := newPlaceFixture(t)
 	f.place(t, noteReading{Title: "A", Routes: []string{"RR", "02"}})
@@ -224,8 +220,7 @@ func TestMultiRouteNote(t *testing.T) {
 }
 
 // A reading writes an option with one digit ("2", "2a") as often as "02":
-// its header says "Option 2", and the note is on the section (Dave,
-// 2026-11-18). A code that is still unknown after the padding stays an
+// its header says "Option 2", and the note is on the section. A code that is still unknown after the padding stays an
 // error.
 func TestRouteCodeWithOneDigitOption(t *testing.T) {
 	f := newPlaceFixture(t)
@@ -240,8 +235,7 @@ func TestRouteCodeWithOneDigitOption(t *testing.T) {
 
 // What placement cannot do as a reading says is an error, counted and
 // printed, naming the note, its cause and where it went: never a quiet move.
-// Since Dave's ruling of 2026-11-18 ("Notes should never be duplicated in
-// the GPT file") a stretch with no walk goes on the section, a report does
+// A note is never in the GPT file twice, so a stretch with no walk goes on the section, a report does
 // not read the places it names (so a far one is no error), and a note that
 // names a route goes on the section.
 func TestPlacementErrorsAreCounted(t *testing.T) {
@@ -289,9 +283,7 @@ func endsWith(ns []*placedNote, suffix string) bool {
 }
 
 // A trip report that names a place it is not at goes on its section, and its
-// hazard marks nothing: a section is not one place (Dave, 2026-11-18: "Notes
-// should never be duplicated in the GPT file"; Tobias's "dry lakes along the
-// long road walk" marked one waypoint).
+// hazard marks nothing: a section is not one place.
 func TestAReportNamingAPlaceGoesOnItsSection(t *testing.T) {
 	f := newPlaceFixture(t)
 	f.place(t, noteReading{Title: "Long road walk", Who: "Tobias", Places: []string{"Puesto Rojo", "Laguna Azul"},
@@ -319,9 +311,7 @@ func TestAReportNamingAPlaceGoesOnItsSection(t *testing.T) {
 	}
 }
 
-// An alert about one place keeps its point, and its hazard is on that point
-// (Dave, 2026-11-18: "Alerts and info notes about one place keep their
-// waypoint").
+// An alert about one place keeps its point, and its hazard is on that point.
 func TestAnAlertNamingOnePlaceKeepsItsPointAndHazard(t *testing.T) {
 	f := newPlaceFixture(t)
 	f.place(t, noteReading{Title: "Bull", Kind: "alert", Places: []string{"Puesto Rojo"}, Hazard: "An angry bull at the puesto"})
@@ -344,8 +334,7 @@ func TestAnAlertNamingOnePlaceKeepsItsPointAndHazard(t *testing.T) {
 }
 
 // A note whose places (refs) no stretch joins goes on the section of its
-// places, with a placement error that says so (Dave, 2026-11-18: it was on
-// the first place's point).
+// places, with a placement error that says so.
 func TestAFailedStretchFromRefsGoesOnTheSection(t *testing.T) {
 	f := newPlaceFixture(t)
 	para := "From {07} [3.0/1100] to {07} [9.0/1300] the path is gone."
@@ -368,8 +357,8 @@ func TestAFailedStretchFromRefsGoesOnTheSection(t *testing.T) {
 }
 
 // Every note's header has its date, and a point's notes are Note records
-// of their own, newest first. The notes are alerts: since Dave's ruling of
-// 2026-11-18 a report naming a place goes on its section. A note with no date takes its season, or in
+// of their own, newest first. The notes are alerts: a report naming a place
+// goes on its section. A note with no date takes its season, or in
 // a part that is not a log the snapshot's date; anywhere else, or with a
 // date the code cannot read, it is an error naming the note.
 func TestNotesNewestFirstAndDated(t *testing.T) {
@@ -417,8 +406,7 @@ func TestNotesNewestFirstAndDated(t *testing.T) {
 func TestSeasonHeadingWithFullSecondYear(t *testing.T) {
 	f := newPlaceFixture(t)
 	f.part, f.sub = "Section Log, Alerts and Suggestions", "Season 2025/2026"
-	// An alert, so it goes on the point it names (Dave, 2026-11-18: a
-	// report would go on the section).
+	// An alert, so it goes on the point it names.
 	f.place(t, noteReading{Title: "Day 1", Kind: "alert", Places: []string{"Puesto Rojo"}})
 	if len(f.sb.placed) != 0 {
 		t.Fatalf("a point note went to the section: %+v", f.sb.placed)
@@ -570,8 +558,7 @@ func TestRouteCodesAReadingWrites(t *testing.T) {
 		noteReading{Title: "Other section", Routes: []string{"05-02"}},
 		noteReading{Title: "Not a route", Routes: []string{"RR", "RP", "Laguna Sucia"}},
 	)
-	// Since Dave's ruling of 2026-11-18 ("Notes should never be duplicated
-	// in the GPT file") each note is on the section once; its header names
+	// A note is never in the GPT file twice: each note is on the section once; its header names
 	// its routes in words.
 	rh := f.sb.routes["RH"]
 	if len(rh) != 1 || !strings.HasSuffix(f.sb.net.Highlights[rh[0]].Name, " hiking") {
@@ -608,7 +595,7 @@ func TestRouteCodesAReadingWrites(t *testing.T) {
 }
 
 // A note about the section as a whole goes on the section only, whatever
-// route or place it names (and since Dave's ruling of 2026-11-18, a note
+// route or place it names (a note
 // that names a route goes on the section too).
 func TestSectionScopeNoteStaysOnSection(t *testing.T) {
 	f := newPlaceFixture(t)
@@ -719,8 +706,7 @@ func (f *placeFixture) sectionNotes(sub string) []string {
 }
 
 // A unit on the pages of two sections is placed by the page that has it
-// first: a note about the section goes on that section only, never on each
-// (Dave, 2026-11-18: "Notes should never be duplicated in the GPT file").
+// first: a note about the section goes on that section only, never on each.
 func TestASectionNoteGoesOnItsOwnSectionOnly(t *testing.T) {
 	f := newPlaceFixture(t)
 	f.addSection(t, 8, -1.0)
@@ -742,7 +728,7 @@ func TestASectionNoteGoesOnItsOwnSectionOnly(t *testing.T) {
 
 // The same paragraph on two pages, in two units, is placed once: the first
 // page's copy, with its one new point. The second copy, with nothing else,
-// is left out with its new place and counted (Dave, 2026-11-18).
+// is left out with its new place and counted.
 func TestTheSameParagraphOnTwoPagesIsPlacedOnce(t *testing.T) {
 	f := newPlaceFixture(t)
 	f.addSection(t, 8, -1.0)
@@ -923,7 +909,7 @@ func TestShortStructureLinesMayRepeat(t *testing.T) {
 
 // A note left with only short lines once its copied paragraph is left out,
 // each of them in placed text, is left out too, with its new places, and
-// counted (Dave, 2026-11-18; the #976 /prep review: no new point is made).
+// counted.
 func TestANoteLeftWithOnlyStructureIsLeftOut(t *testing.T) {
 	f := newPlaceFixture(t)
 	f.addSection(t, 8, -1.0)
@@ -986,8 +972,7 @@ func TestAFarPlaceOnARouteNoteIsCounted(t *testing.T) {
 
 // A place on an arc's end node and one just past the arc's other end tie:
 // out along the start's arc and back (rejected, it runs over that arc), or
-// along it to its other end. The walk takes the second (#1101 /prep: GPT06
-// "CONAF registration at Parque Ingles", once a48's end joined a1's middle).
+// along it to its other end. The walk takes the second (once a48's end joined a1's middle).
 func TestStretchTakesTheTieThatDoesNotDoubleBack(t *testing.T) {
 	v := func(lat, lon float64) vnx.Vertex { return vnx.Vertex{Lat: lat, Lon: lon} }
 	net := &vnx.Network{

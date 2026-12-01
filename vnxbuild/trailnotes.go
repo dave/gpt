@@ -12,7 +12,7 @@ import (
 // The trail notes are the Wikiexplora section pages, from the snapshot
 // wiki-refresh downloaded (wikirefresh.go), one page per section code (the
 // H and P sections are pages of their own). wikihtml.go turns each page into
-// the text Dave's GPT tool wrote (routedata data-scrape.go): a page is headed
+// the text this repo's gpt tool writes (routedata data-scrape.go): a page is headed
 // "● GPT10 (Laguna El Barco)"; "●" starts a part ("● Section Log, Alerts
 // and Suggestions") and "★" a sub-part ("★ Season 2025/26"). Each line of
 // text is one paragraph, and each has its markdown beside it.

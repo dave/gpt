@@ -19,7 +19,7 @@ const DefaultModel = "claude-opus-5-5"
 
 // NewProvider is the provider -ai names: "anthropic" (the Messages API, the
 // key from ANTHROPIC_API_KEY) or "claude-code" (the claude CLI in print mode,
-// on the user's Claude plan; Dave, Q-2085).
+// on the user's Claude plan).
 func NewProvider(name, model string) (Provider, error) {
 	if model == "" {
 		model = DefaultModel

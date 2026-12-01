@@ -10,8 +10,7 @@ import (
 )
 
 // The trail notes name places four ways. Each becomes a location link,
-// `[text](geo:lat,lon)` (the notes feature's markdown; Dave, 2026-10-31: links
-// go to locations, never to library items, so a deleted item breaks no link):
+// `[text](geo:lat,lon)` (the notes feature's markdown; never to library items, so a deleted item breaks no link):
 //
 //   - a waypoint's own designation, "Bridge {10-01A} [9.0/1137]": the
 //     waypoint with that track group, kilometre and elevation;

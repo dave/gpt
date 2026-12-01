@@ -1,7 +1,7 @@
 package vnxbuild
 
 // The trail notes come from the Wikiexplora section pages, downloaded once
-// into a dated snapshot folder next to the KMZ (#907). wiki-refresh takes the
+// into a dated snapshot folder next to the KMZ. wiki-refresh takes the
 // download and writes the manifest (wiki-snapshot.json), which pins every
 // page; the build reads only the snapshot, never the network.
 

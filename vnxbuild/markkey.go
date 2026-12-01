@@ -1,7 +1,6 @@
 package vnxbuild
 
-// The marker rows of each network's map key (Dave, B-518: the key lists the
-// custom data type markers too, not only the line looks). One row per
+// The marker rows of each network's map key (not only the line looks). One row per
 // marker look a custom type's record draws on one of the network's points
 // or highlights, labelled with the rule that gives that look, or the type's
 // label when no rule changes the type's marker. networkMarkRows predicts the
@@ -330,7 +329,7 @@ func networkMarkRows(n *vnx.Network) ([]string, error) {
 		return nil, err
 	}
 	// The map draws an item's primary marks, or with none its first mark
-	// in record order (db.MapMarks). A record of a type a rule makes
+	// in record order. A record of a type a rule makes
 	// secondary, or a note or photo, draws a secondary mark; route and
 	// terrain draw none; any other record (a hazard too) a primary one. The check
 	// holds this prediction to the resolved marks.

@@ -5,8 +5,7 @@ import (
 	"sort"
 )
 
-// The build reports each placement error and does not fail on one (audit
-// C1): the notes are placed where the reading allows, and Viatrail's own
+// The build reports each placement error and does not fail on one: the notes are placed where the reading allows, and Viatrail's own
 // checks hold the list to the errors they know about.
 
 // placeError is a note placement could not put where its reading says.

@@ -15,7 +15,7 @@ func phrasesDoc(t *testing.T, typ map[string]any) []byte {
 	return b
 }
 
-// TestNoTypePhrases (#1241): a summary that calls t, in any of the
+// TestNoTypePhrases: a summary that calls t, in any of the
 // template's forms, or a strings table, is refused; the GPT entry passes.
 func TestNoTypePhrases(t *testing.T) {
 	for _, c := range []struct {

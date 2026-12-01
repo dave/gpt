@@ -12,10 +12,8 @@ import (
 	"github.com/dave/gpt/routedata"
 )
 
-// The GPT names carry codes that make map labels long (Dave, 2026-10-08:
-// "leave a lot of that junky data out of the names"). This file makes the
-// short names; the codes are dropped (#889), and kept out of the notes
-// (#161; cleanup.go), the marks in words go to its notes, and the elevation
+// The GPT names carry codes that make map labels long. This file makes the
+// short names; the codes are dropped, and kept out of the notes (cleanup.go), the marks in words go to its notes, and the elevation
 // to its position. Records are still seeded by the RAW name (keywordRecords,
 // recordFields), so the fixture's field values and rule hits do not move when
 // a name does.
@@ -39,7 +37,7 @@ var markWords = map[string]string{
 
 // sectionPointName is a section waypoint's short name ("Camp, Lake (Laguna
 // Dial)"), its notes (the marks in words, or none), and its elevation in
-// metres. Its track group and kilometre are dropped (#889), but a name
+// metres. Its track group and kilometre are dropped, but a name
 // without them is still an error: the source's shape has changed.
 func sectionPointName(raw string) (name, notes string, ele float64, err error) {
 	m := pointNameRe.FindStringSubmatch(raw)
@@ -70,7 +68,7 @@ func sectionPointName(raw string) (name, notes string, ele float64, err error) {
 			}
 			lines = append(lines, t+": "+w)
 		}
-		// "X" marks a junction (Dave, 2026-11-01): its Junction record says
+		// "X" marks a junction: its Junction record says
 		// so, and the name leaves it out.
 		if !strings.EqualFold(t, "x") {
 			names = append(names, t)
@@ -100,7 +98,7 @@ var (
 // importantName is an Important Information note without its leading code
 // part and its trailing section list: "GPT03-04 Sobo: Descent with faster
 // access to water {03}" is "Descent with faster access to water". The codes
-// are dropped (#889), and the direction and route go to its Note or Hazard
+// are dropped, and the direction and route go to its Note or Hazard
 // (importantRecords).
 func importantName(raw string) (string, error) {
 	s := raw
@@ -122,7 +120,7 @@ func importantName(raw string) (string, error) {
 }
 
 // resupplyName is a resupply location without its section list, which is
-// dropped (#889): "Cameron {60P, 61, 62}" is "Cameron". A name with no list
+// dropped: "Cameron {60P, 61, 62}" is "Cameron". A name with no list
 // is an error: the source's shape has changed.
 func resupplyName(raw string) (string, error) {
 	m := trailingGroupsRe.FindStringSubmatch(raw)
@@ -165,8 +163,7 @@ func highlightName(route *routedata.Route) string {
 			name += fmt.Sprintf(" (%s)", route.Name)
 		}
 	default:
-		// A sub-route is "Option 1 C", so it sorts under "Option 1" (Dave,
-		// Q-614).
+		// A sub-route is "Option 1 C", so it sorts under "Option 1".
 		name = fmt.Sprintf("option %d", route.Key.Option)
 		if route.Key.Variant != "" {
 			name += " " + route.Key.Variant

@@ -8,8 +8,7 @@ import (
 )
 
 // The GPT codes of a point (its track group and kilometre, a town's section
-// list, an Important Information point's leading codes) are dropped (#889,
-// Dave 2026-11-16). They stay out of the notes (#161, Dave 2026-11-02): notes
+// list, an Important Information point's leading codes) are dropped. They stay out of the notes: notes
 // that held only "GPT06, km 48.3" showed as empty note rows, for example on
 // the Timeline. The build counts such notes; there must be none.
 
@@ -17,9 +16,9 @@ import (
 // "GPT03-04", "GPT37H-01A", "GPT02".
 var importantCodeRe = regexp.MustCompile(`^GPT([0-9]{2}[HP]?(?:-[0-9A-Z]+)?)`)
 
-// cleanupCounts are #161's counts over a build: section points and library
+// cleanupCounts are counts over a build: section points and library
 // waypoints whose own notes hold only codes (want 0), and the highlights. A
-// highlight carries records and, on a route, its name (#172, #895): the
+// highlight carries records and, on a route, its name: the
 // format has no notes or style for one to carry.
 //
 // The own notes are counted as each point is made (ownNotes): once they are

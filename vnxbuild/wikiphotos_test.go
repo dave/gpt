@@ -90,7 +90,7 @@ func gradient(w, h int) *image.RGBA {
 }
 
 // testExifPayload is "Exif\0\0" plus a little-endian TIFF with one IFD0
-// entry, the orientation (as photostore's store_test.go builds it). A byte
+// entry, the orientation (as the app's photo store tests build it). A byte
 // order other than "II" makes the EXIF unreadable.
 func testExifPayload(order string, orientation uint16) []byte {
 	le := binary.LittleEndian

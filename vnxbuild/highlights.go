@@ -81,10 +81,9 @@ func (sb *sectionBuild) walkHighlights(st *Stats, rl Rulings) error {
 	section, b, all := sb.section, sb.b, sb.segs
 	n := &sb.net
 
-	// A highlight carries a name and records, never notes or style (#161;
-	// the highlight lane's data-only model, #172). Only a route highlight
+	// A highlight carries a name and records, never notes or style. Only a route highlight
 	// has a name: the Route type has no name field, so the name is the
-	// highlight's own (#895).
+	// highlight's own.
 	routes := map[string][]int{}
 	var runsErr error
 	add := func(kind, name string, steps []step, recs ...vnx.Record) {
@@ -99,7 +98,7 @@ func (sb *sectionBuild) walkHighlights(st *Stats, rl Rulings) error {
 		return runs
 	}
 
-	// The regular route (Dave, Q-592): one Route per mode, each walking its
+	// The regular route: one Route per mode, each walking its
 	// whole line, hiking RR+RH and packrafting RR+RP (regularRoutes). A
 	// section whose two lines are one has one Route, mode both. A line that
 	// is not one walk is an error.
@@ -126,15 +125,15 @@ func (sb *sectionBuild) walkHighlights(st *Stats, rl Rulings) error {
 		add("route", r.name, runs[0], rec(typeRoute, map[string]any{"mode": r.mode}))
 	}
 
-	// Each option and variant (Dave, Q-630): one highlight when its segments
+	// Each option and variant: one highlight when its segments
 	// are one walk over the arcs, its mode packrafting if any segment is
 	// packrafting-only (OP), else both; else, as before, one highlight per
 	// run of one segment code, each with that code's mode, and the build
 	// reports it (AltSplit) with its gaps. An Option is "01" and its
-	// sub-routes ("01C", Dave Q-614), a Variant a regular route's lettered
+	// sub-routes ("01C"), a Variant a regular route's lettered
 	// variant ("A"). The hiking alternatives are not routes of their own: the
 	// GPT tool makes them from the regular route's hiking-only (RH)
-	// segments, which the regular Routes already walk (#161).
+	// segments, which the regular Routes already walk.
 	for _, rk := range section.RouteKeys {
 		route := section.Routes[rk]
 		if rk.Alternatives || rk.Required == globals.REGULAR {
@@ -175,8 +174,8 @@ func (sb *sectionBuild) walkHighlights(st *Stats, rl Rulings) error {
 				}
 			}
 			key := "GPT" + section.Key.Code() + " " + name
-			// Every out-and-back is one walk (Dave, Q-637), but those Dave
-			// keeps in pieces (Q-645).
+			// Every out-and-back is one walk, except those the rulings keep
+			// in pieces.
 			o.outAndBack = !rl.PiecesKept[key]
 			if rl.PiecesKept[key] {
 				st.useNamed(key)
@@ -285,7 +284,7 @@ func (sb *sectionBuild) walkHighlights(st *Stats, rl Rulings) error {
 				why += "; no obvious regular-route link: " + jr.notObvious
 			}
 			if outAndBack {
-				why = "they make one walk only as an out-and-back, and Dave keeps this one in pieces (Q-645)"
+				why = "they make one walk only as an out-and-back, and this one is kept in pieces"
 			}
 			st.AltSplit = append(st.AltSplit, fmt.Sprintf("GPT%s %s: %d pieces: %s",
 				section.Key.Code(), name, len(whole), why))
@@ -297,10 +296,9 @@ func (sb *sectionBuild) walkHighlights(st *Stats, rl Rulings) error {
 	}
 
 	// The terrain, experimental and verification highlights have no
-	// Route (Dave, 2026-10-07): the trail's name is on its route highlights.
+	// Route: the trail's name is on its route highlights.
 	// Twins stay apart: a route and its terrain are separate highlights even
-	// where their walks are the same (Dave, 2026-11-02: "you might want to
-	// change the terrain independently").
+	// where their walks are the same.
 	for _, run := range runsOf(all, terrainOfSegment) {
 		t, _ := terrainOfSegment(run[0].seg)
 		add("terrain", "", run, rec(typeTerrain, map[string]any{"terrain": t}))
@@ -320,11 +318,10 @@ func (sb *sectionBuild) walkHighlights(st *Stats, rl Rulings) error {
 		add("verification", "", run, rec(gptVerificationType, map[string]any{"status": v}))
 	}
 
-	// One-way water stretches (Dave, Q-615): a water segment the KMZ marks
+	// One-way water stretches: a water segment the KMZ marks
 	// one-way (Directional 1: downstream) is a One-way highlight, which a
 	// rule marks on the map. Information only: routing does not read it,
-	// and the retired app.viatrail.routing record is not written (spec 37
-	// §8, spec 43).
+	// and the retired app.viatrail.routing record is not written.
 	oneWay := func(s *routedata.Segment) (string, bool) {
 		t, _ := terrainOfSegment(s)
 		return "one-way", s.Directional == "1" && waterTerrain[t]
@@ -357,7 +354,7 @@ func routeCode(k routedata.RouteKey) string {
 // routeRecords are a test route highlight's records, by segment code: a
 // Route for a regular code (RR, RH, RP), else an Option, each with the mode
 // its definition adds. The GPT rates no route, so it has no rating. The
-// route's name is the highlight's (#895).
+// route's name is the highlight's.
 func routeRecords(code string) []vnx.Record {
 	typ := typeRoute
 	if !strings.HasPrefix(code, "R") {
@@ -382,7 +379,7 @@ func stepsEnd(steps []step) geo.Pos {
 }
 
 // altRouteType is an option's or variant's type: Option for "01" and its
-// sub-routes ("01C"; Dave, Q-614), Variant for a regular route's lettered
+// sub-routes ("01C"), Variant for a regular route's lettered
 // variant ("A").
 func altRouteType(k routedata.RouteKey) (string, error) {
 	switch {
@@ -419,7 +416,7 @@ func (sb *sectionBuild) markCut(part arcWalk, routed map[string]bool) bool {
 
 // checkNamedRoutes fails unless every piecesKept and keptTails key named a
 // route the build made: a key that matches nothing (a renamed route) would
-// drop a ruling of Dave's in silence.
+// drop a ruling in silence.
 func checkNamedRoutes(used map[string]bool, rl Rulings) error {
 	var missing []string
 	for _, m := range []map[string]bool{rl.PiecesKept, keys(rl.KeptTails)} {
@@ -551,7 +548,7 @@ func checkBranches(data *routedata.Data, rl Rulings) error {
 	return nil
 }
 
-// regularRoutes is a section's regular Routes (Dave, Q-592): per mode, the
+// regularRoutes is a section's regular Routes: per mode, the
 // line routedata gives that mode (hiking RR+RH, packrafting RR+RP, the
 // hiking alternatives already in the hiking line); one Route, mode both,
 // where the two lines are the same segments, else one per mode that has a

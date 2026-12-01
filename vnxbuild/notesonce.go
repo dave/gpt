@@ -12,8 +12,7 @@ import (
 const maxNotesOnceShown = 5
 
 // checkTrailNotesOnce checks the built document against what placeNotes
-// placed, by source (placed; Dave, 2026-11-18: "Notes should never be
-// duplicated in the GPT file"):
+// placed, by source (placed):
 //
 //   - each placed content sentence (contentChars or more, notesdedupe.go)
 //     is in the notes exactly once, copies in one item counted too. So a
@@ -27,7 +26,7 @@ const maxNotesOnceShown = 5
 // (its own notes text); its notes are its Note records, each cut at blank
 // lines into chunks and each chunk normalised (normText) as the source
 // paragraphs were. A Note record whose text is not a string is an error.
-// Dave's own track-file descriptions per point (withNote, ownNotes) are not
+// The track file's own descriptions per point (withNote, ownNotes) are not
 // placed text, so they are never looked for, however often they repeat.
 //
 // It returns how many sentences and short notes it checked; an error names

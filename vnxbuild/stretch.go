@@ -142,8 +142,7 @@ func (x *stretchIndex) walk(aLat, aLon, bLat, bLon float64) ([]vnx.Pass, float64
 	aEnds := []end{{a.arc.from, a.along}, {a.arc.to, a.arc.length() - a.along}}
 	bEnds := []end{{b.arc.from, b.along}, {b.arc.to, b.arc.length() - b.along}}
 	// A path over the arc either place is on doubles back, so it is never
-	// the stretch: an equal or longer one without it is (#1101 /prep: a
-	// place on an arc's end node tied with the path out along that arc).
+	// the stretch: an equal or longer one without it is.
 	bestLen, backLen := math.Inf(1), math.Inf(1)
 	var bestA, bestB end
 	var bestPath []*arcLine
