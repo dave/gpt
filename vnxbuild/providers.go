@@ -44,13 +44,13 @@ func NewProvider(name, model string) (Provider, error) {
 const (
 	anthropicURL     = "https://api.anthropic.com/v1/messages"
 	anthropicVersion = "2026-10-21"
-	// A refusal is re-run on a fallback model chosen by the API.
-	anthropicFallbackBeta = "server-side-fallback-2026-07-01"
 	// overloadedWait is the wait for a 429 or 529 reply that names none.
 	overloadedWait = 30 * time.Second
 )
 
-// anthropicProvider calls the Messages API over net/http.
+// anthropicProvider calls the Messages API over net/http. Every reading
+// comes from the model the user named: there is no fallback model, and a
+// refusal is an error naming the unit.
 type anthropicProvider struct {
 	key, model, url string
 	client          *http.Client
@@ -66,7 +66,6 @@ func (p *anthropicProvider) Read(ctx context.Context, system, unit string) (stri
 		"messages":      []any{map[string]any{"role": "user", "content": unit}},
 		"thinking":      map[string]any{"type": "adaptive"},
 		"output_config": map[string]any{"effort": "medium"},
-		"fallbacks":     "default",
 	})
 	if err != nil {
 		return "", err
@@ -78,7 +77,6 @@ func (p *anthropicProvider) Read(ctx context.Context, system, unit string) (stri
 	req.Header.Set("content-type", "application/json")
 	req.Header.Set("x-api-key", p.key)
 	req.Header.Set("anthropic-version", anthropicVersion)
-	req.Header.Set("anthropic-beta", anthropicFallbackBeta)
 	resp, err := p.client.Do(req)
 	if err != nil {
 		return "", err

@@ -43,6 +43,11 @@ func TestAnthropicProvider(t *testing.T) {
 					http.Error(w, "body", 400)
 					return
 				}
+				// No fallback model (house rule: no fallbacks).
+				if _, ok := req["fallbacks"]; ok || r.Header.Get("anthropic-beta") != "" {
+					http.Error(w, "body", 400)
+					return
+				}
 				for k, v := range c.header {
 					w.Header().Set(k, v)
 				}
