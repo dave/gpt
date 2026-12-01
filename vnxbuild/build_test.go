@@ -1,0 +1,283 @@
+package vnxbuild
+
+import (
+	"context"
+	"math"
+	"net/http"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/dave/gpt/geo"
+	"github.com/dave/gpt/kml"
+	"github.com/dave/vnx/go/pkg/merge"
+	"github.com/dave/vnx/go/pkg/vnx"
+)
+
+// fakeSRTM gives every point a height from its position, with no network.
+type fakeSRTM struct{ calls int }
+
+func (f *fakeSRTM) GetElevation(_ *http.Client, lat, lon float64) (float64, error) {
+	f.calls++
+	return 500 + (lon+72)*10000 + (lat+45)*1000, nil
+}
+
+// shift moves seg's lines east, for fixtureKMZ.
+var shift float64
+
+// line is n+1 points from (lat0, lon0) to (lat1, lon1).
+func line(lat0, lon0, lat1, lon1 float64, n int) geo.Line {
+	var l geo.Line
+	for i := 0; i <= n; i++ {
+		f := float64(i) / float64(n)
+		l = append(l, geo.Pos{Lat: lat0 + (lat1-lat0)*f, Lon: lon0 + (lon1-lon0)*f})
+	}
+	return l
+}
+
+func seg(name string, l geo.Line) *kml.Placemark {
+	for i := range l {
+		l[i].Lon += shift
+	}
+	return &kml.Placemark{Name: name, LineString: &kml.LineString{Coordinates: kml.LineCoordinates(l)}}
+}
+
+// fixtureKMZ writes a made-up KMZ of two sections, moved dLon degrees east
+// (routedata caches each height by position for the whole process, so a test
+// that needs fresh lookups moves the KMZ):
+//
+//   - GPT01: a regular route of two segments running east (TL then MR), and
+//     Option 1, which leaves the first segment part-way along and runs north.
+//   - GPT02: a regular route that starts 4.7 m east of GPT01's option line
+//     and runs east: a join between sections.
+func fixtureKMZ(t *testing.T, dLon float64) string {
+	t.Helper()
+	shift = dLon
+	defer func() { shift = 0 }()
+	sec1 := "GPT01 (Alpha)"
+	sec2 := "GPT02 (Beta)"
+	root := kml.Root{Document: kml.Document{Folders: []*kml.Folder{{
+		Name: "GPT Master",
+		Folders: []*kml.Folder{
+			{Name: "Tracks", Folders: []*kml.Folder{
+				{Name: "Regular Tracks", Folders: []*kml.Folder{
+					{Name: sec1, Placemarks: []*kml.Placemark{
+						seg("RR-TL {a} [b]", line(-45, -72, -45, -71.99, 8)),
+						seg("RR-MR {a} [b]", line(-45, -71.99, -45, -71.98, 8)),
+					}},
+					{Name: sec2, Placemarks: []*kml.Placemark{
+						seg("RR-TL {a} [b]", line(-44.9975, -71.99494, -44.9975, -71.985, 6)),
+					}},
+				}},
+				{Name: "Optional Tracks", Folders: []*kml.Folder{
+					{Name: sec1, Folders: []*kml.Folder{
+						{Name: "Option 1 (Lake)", Folders: []*kml.Folder{
+							{Name: "(Lake path)", Placemarks: []*kml.Placemark{
+								seg("OH-TL {a} [b]", line(-45, -71.995, -44.995, -71.995, 5)),
+							}},
+						}},
+					}},
+				}},
+			}},
+			{Name: "Points"},
+		},
+	}}}}
+	path := filepath.Join(t.TempDir(), "fixture.kmz")
+	if err := root.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func emptyRulings() Rulings {
+	return Rulings{PiecesKept: map[string]bool{}, KeptTails: map[string]float64{}, RegularBranches: map[string]map[string]string{}}
+}
+
+// The made-up KMZ builds end to end with SRTM faked, and the file it writes
+// reads back.
+func TestBuildFixtureKMZ(t *testing.T) {
+	src := &fakeSRTM{}
+	path := fixtureKMZ(t, 0)
+	doc, st, err := Build(context.Background(), Options{Input: path, Heights: NewHeights(src), Rulings: emptyRulings()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if src.calls == 0 {
+		t.Error("SRTM was never asked for a height")
+	}
+	if st.Networks != 2 || len(doc.Networks) != 2 {
+		t.Fatalf("%d networks, want 2", st.Networks)
+	}
+	if len(st.SHA256) != 64 {
+		t.Errorf("sha-256 %q", st.SHA256)
+	}
+	v, ok := doc.GetAppKey(SourceKey)
+	if !ok {
+		t.Fatalf("no %s app key", SourceKey)
+	}
+	m, ok := v.(map[string]any)
+	if !ok || m["sha256"] != st.SHA256 || m["file"] != "fixture.kmz" {
+		t.Errorf("%s = %v, want the KMZ's name and sha-256 %s", SourceKey, v, st.SHA256)
+	}
+	// GPT01: the option's start cut the first segment, so the regular route
+	// walks three arcs; the option walks its own one (or two, if the
+	// cross-section join cut it).
+	n1 := doc.Networks[0]
+	routes := 0
+	for _, h := range n1.Highlights {
+		if slices.ContainsFunc(h.Data, func(r vnx.Record) bool { return slices.Contains(routeClasses, r.Type) }) {
+			routes++
+		}
+		if _, err := vnx.WalkLegs(n1.Nodes, n1.Arcs, h.Walk); err != nil {
+			t.Errorf("%s: highlight %q: %v", n1.Name, h.Name, err)
+		}
+	}
+	if routes != 2 {
+		t.Errorf("GPT01 has %d route highlights, want 2 (the regular route and Option 1)", routes)
+	}
+	if st.Highlights["terrain"] < 2 {
+		t.Errorf("%d terrain highlights, want at least 2", st.Highlights["terrain"])
+	}
+	for _, n := range doc.Networks {
+		for k, v := range n.Nodes {
+			if v.Ele == nil {
+				t.Errorf("%s: node %s has no height", n.Name, k)
+			}
+		}
+	}
+	out := filepath.Join(t.TempDir(), "gpt.vnx")
+	if err := Write(out, doc); err != nil {
+		t.Fatal(err)
+	}
+	b, err := vnx.Encode(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	back, _, err := vnx.Decode(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(back.Networks) != 2 {
+		t.Errorf("read back %d networks, want 2", len(back.Networks))
+	}
+}
+
+// A missing SRTM height stops the build, naming the point.
+func TestBuildFailsOnMissingHeight(t *testing.T) {
+	path := fixtureKMZ(t, 0.5)
+	_, _, err := Build(context.Background(), Options{Input: path, Heights: NewHeights(nanSRTM{}), Rulings: emptyRulings()})
+	if err == nil || !strings.Contains(err.Error(), "SRTM has no height at") {
+		t.Fatalf("err %v, want SRTM has no height at a point", err)
+	}
+}
+
+type nanSRTM struct{}
+
+func (nanSRTM) GetElevation(*http.Client, float64, float64) (float64, error) { return math.NaN(), nil }
+
+// A cross-section join: GPT02's loose start lies 4.7 m from GPT01's option
+// line, so GPT01's line is cut there and GPT02's start moves onto the cut:
+// both networks have a node at one coordinate, with one height.
+func TestCrossSectionJoinSharesOneNode(t *testing.T) {
+	doc, st, err := Build(context.Background(), Options{Input: fixtureKMZ(t, 0), Heights: NewHeights(&fakeSRTM{}), Rulings: emptyRulings()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Joins.Cross != 1 || st.Joins.Cuts != 1 {
+		t.Fatalf("joins %+v, want one cross-section join that cut one line", st.Joins)
+	}
+	n1, n2 := doc.Networks[0], doc.Networks[1]
+	// GPT02's start: the west end of its one regular arc chain.
+	var start vnx.Vertex
+	west := math.Inf(1)
+	for _, v := range n2.Nodes {
+		if v.Lon < west {
+			start, west = v, v.Lon
+		}
+	}
+	if math.Abs(start.Lon-(-71.995)) > 1e-7 {
+		t.Errorf("GPT02's start is at lon %v, want it moved onto GPT01's line at -71.995", start.Lon)
+	}
+	var joint []string
+	for k, v := range n1.Nodes {
+		if v.Lat == start.Lat && v.Lon == start.Lon {
+			joint = append(joint, k)
+		}
+	}
+	if len(joint) != 1 {
+		t.Fatalf("GPT01 has %d nodes at GPT02's start %v,%v, want 1", len(joint), start.Lat, start.Lon)
+	}
+	if e := n1.Nodes[joint[0]].Ele; e == nil || start.Ele == nil || *e != *start.Ele {
+		t.Errorf("heights %v and %v, want one", e, start.Ele)
+	}
+	degree := 0
+	for _, a := range n1.Arcs {
+		if a.From == joint[0] || a.To == joint[0] {
+			degree++
+		}
+	}
+	if degree != 2 {
+		t.Errorf("GPT01's joint meets %d arcs, want 2 (the option line cut in two)", degree)
+	}
+}
+
+// A later leg that cuts an earlier walk's arc keeps that walk on live arcs:
+// the two halves take the arc's place, in the walk's direction, and the walk
+// still runs from the same node to the same node.
+func TestSplitKeepsEarlierWalkOnLiveArcs(t *testing.T) {
+	ctx := context.Background()
+	c, err := newWalkCanon()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ele := func(pts []merge.Point) []merge.Point {
+		for i := range pts {
+			e := 100.0
+			pts[i].Ele = &e
+		}
+		return pts
+	}
+	first := ele([]merge.Point{{Lat: -45, Lon: -72}, {Lat: -45, Lon: -71.995}, {Lat: -45, Lon: -71.99}})
+	res, err := merge.AddLeg(ctx, c, first, merge.LegOptions{FillElevation: merge.NoFill})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.keep(0, res.Pieces); err != nil {
+		t.Fatal(err)
+	}
+	// The same line the other way round, as a second walk.
+	back := []merge.LegArcRef{{Arc: res.Pieces[0].Arc, Direction: merge.DirReverse}}
+	if err := c.keep(1, back); err != nil {
+		t.Fatal(err)
+	}
+	before0, err := c.walkNodes(ctx, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A spur that leaves the line part-way along cuts its arc.
+	spur := ele([]merge.Point{{Lat: -45, Lon: -71.9925}, {Lat: -44.995, Lon: -71.9925}})
+	if _, err := merge.AddLeg(ctx, c, spur, merge.LegOptions{FillElevation: merge.NoFill}); err != nil {
+		t.Fatal(err)
+	}
+	if c.splits == 0 {
+		t.Fatal("the spur cut no arc")
+	}
+	for id := range 2 {
+		nodes, err := c.walkNodes(ctx, id)
+		if err != nil {
+			t.Fatalf("walk %d: %v", id, err)
+		}
+		if len(c.walks[id]) < 2 {
+			t.Errorf("walk %d has %d arcs, want the two halves", id, len(c.walks[id]))
+		}
+		want := slices.Clone(before0)
+		want = []merge.NodeID{want[0], want[len(want)-1]}
+		if id == 1 {
+			want[0], want[1] = want[1], want[0]
+		}
+		if got := []merge.NodeID{nodes[0], nodes[len(nodes)-1]}; !slices.Equal(got, want) {
+			t.Errorf("walk %d runs %v, want %v", id, got, want)
+		}
+	}
+}

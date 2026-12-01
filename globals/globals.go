@@ -2,11 +2,17 @@ package globals
 
 import (
 	"fmt"
-
-	"github.com/tkrajina/go-elevations/geoelevations"
+	"net/http"
 )
 
-var SrtmClient *geoelevations.Srtm
+// Elevations looks up a height in metres. *geoelevations.Srtm is one; a
+// caller may set its own (a wrapper that checks every reply, or a fake in a
+// test).
+type Elevations interface {
+	GetElevation(client *http.Client, latitude, longitude float64) (float64, error)
+}
+
+var SrtmClient Elevations
 
 const VERSION = "v0.3.4"
 const DELTA = 0.075 // see https://docs.google.com/spreadsheets/d/1q610i2TkfUTHWvtqVAJ0V8zFtzPMQKBXEm7jiPyuDCQ/edit
