@@ -134,13 +134,15 @@ func TestBuildFixtureKMZ(t *testing.T) {
 	if len(st.SHA256) != 64 {
 		t.Errorf("sha-256 %q", st.SHA256)
 	}
-	v, ok := doc.GetAppKey(SourceKey)
-	if !ok {
-		t.Fatalf("no %s app key", SourceKey)
+	if st.Source != "fixture.kmz" {
+		t.Errorf("source %q, want fixture.kmz", st.Source)
 	}
-	m, ok := v.(map[string]any)
-	if !ok || m["sha256"] != st.SHA256 || m["file"] != "fixture.kmz" {
-		t.Errorf("%s = %v, want the KMZ's name and sha-256 %s", SourceKey, v, st.SHA256)
+	// The file carries no application key of the builder's own: only the
+	// data types and rule sets.
+	for _, k := range doc.AppKeys {
+		if k.Key != datatypesKey && k.Key != rulesetsKey {
+			t.Errorf("app key %q, want only %s and %s", k.Key, datatypesKey, rulesetsKey)
+		}
 	}
 	// GPT01: the option's start cut the first segment, so the regular route
 	// walks three arcs; the option walks its own one (or two, if the
@@ -365,5 +367,45 @@ func TestPointHeight(t *testing.T) {
 	q := vnx.Point{At: vnx.Position{Lat: -45, Lon: -72, Ele: &e}}
 	if err := pointHeight(&q, h); err != nil || *q.At.Ele != 12 {
 		t.Fatalf("a point with a height: %v, %v", *q.At.Ele, err)
+	}
+}
+
+// TestACutArcAnotherRouteWalksStays: the merge shares arcs where lines
+// overlap, so an overlap an option join cut off its own walk (a2) can be
+// an arc another route walks. That arc is trail, not a stub: it stays, and
+// is counted. A cut arc no route walks (a3) still goes.
+func TestACutArcAnotherRouteWalksStays(t *testing.T) {
+	e := 100.0
+	v := func(lat float64) vnx.Vertex { return vnx.Vertex{Lon: -72, Lat: lat, Ele: &e} }
+	pass := func(arc, from, to string) []vnx.Pass {
+		return []vnx.Pass{{Arc: arc, From: &vnx.Endpoint{Node: from}, To: &vnx.Endpoint{Node: to}}}
+	}
+	sb := &sectionBuild{
+		net: vnx.Network{Name: "GPT99 test",
+			Nodes: map[string]vnx.Vertex{"n1": v(-45), "n2": v(-45.01), "n3": v(-45.02), "n4": v(-45.03)},
+			Arcs:  map[string]vnx.Arc{"a1": {From: "n1", To: "n2"}, "a2": {From: "n2", To: "n3"}, "a3": {From: "n3", To: "n4"}},
+			Highlights: []vnx.Highlight{
+				// The option, joined: its walk lost the overlap a2 and the stub a3.
+				{Name: "Option 1", Walk: pass("a1", "n1", "n2"), Data: []vnx.Record{rec(gptOptionType, map[string]any{"mode": "both"})}},
+				// Another route over the shared arc a2.
+				{Name: "Option 2", Walk: pass("a2", "n2", "n3"), Data: []vnx.Record{rec(gptOptionType, map[string]any{"mode": "both"})}},
+			}},
+		cutArcs: map[string]bool{"a2": true, "a3": true},
+	}
+	dropped, err := sb.pruneUnrouted()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dropped != 1 || sb.sharedCuts != 1 {
+		t.Errorf("dropped %d, shared %d, want 1 and 1", dropped, sb.sharedCuts)
+	}
+	if _, ok := sb.net.Arcs["a2"]; !ok {
+		t.Error("the shared arc a2 was dropped")
+	}
+	if _, ok := sb.net.Arcs["a3"]; ok {
+		t.Error("the stub a3 stayed")
+	}
+	if _, ok := sb.net.Nodes["n4"]; ok {
+		t.Error("the stub's end node n4 stayed")
 	}
 }

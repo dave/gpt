@@ -23,10 +23,6 @@ import (
 // every section's network.
 const gptFolder = "gpt"
 
-// SourceKey is the application key that names the KMZ the file was built
-// from: its file name and sha-256.
-const SourceKey = "com.wikiexplora.gpt.source"
-
 // Rulings are the GPT's own rulings on single routes, by name. A build of the real
 // KMZ uses GPTRulings; a test of a made-up KMZ passes its own.
 type Rulings struct {
@@ -268,13 +264,9 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 	if err := checkNamedRoutes(st.NamedUsed, o.Rulings); err != nil {
 		return nil, nil, err
 	}
-	source := map[string]any{"file": st.Source, "sha256": st.SHA256}
-	if o.Notes != nil {
-		source["trail_notes"] = st.TrailNotes
-	}
-	if err := doc.SetAppKey(SourceKey, source); err != nil {
-		return nil, nil, err
-	}
+	// The KMZ and the wiki snapshot are named in Stats (Source, SHA256,
+	// TrailNotes), not in the file: an application key no app reads would
+	// show as an import diagnostic to whoever imports it.
 	return doc, st, nil
 }
 
