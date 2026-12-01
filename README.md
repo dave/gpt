@@ -98,7 +98,7 @@ go run ./cmd/gpt-vnx -input "GPT Master.kmz" -wiki-refresh
 | `-wiki-refresh` | `false` | download the pages into a new snapshot, write the manifest, and stop |
 | `-analyse` | `true` | read the note groups that have no cached reading |
 | `-reanalyse` | `false` | read every note group again |
-| `-ai` | `anthropic` | the AI provider: `anthropic` or `claude-code` |
+| `-ai` | `claude-code` | the AI provider: `claude-code` or `anthropic` |
 | `-ai-model` | `claude-opus-5-5` | the model the readings use |
 | `-cache` | `~/.gpt-cache-YYYY-MM/notes-analysis` | the cache of note readings |
 | `-photos` | `false` | fetch each section's Wikiexplora photos and write `gpt.vnz` |
@@ -116,10 +116,10 @@ reads nothing. With `-analyse=false`, a group with no reading stops the build.
 
 Two providers:
 
-- `-ai anthropic`: the Anthropic Messages API, with your key in the
-  `ANTHROPIC_API_KEY` environment variable.
-- `-ai claude-code`: the `claude` command line tool in print mode, on your
-  Claude plan; no API key.
+- `-ai claude-code` (the default): the `claude` command line tool in print
+  mode, on your Claude plan; no API key.
+- `-ai anthropic`, only when you ask for it: the Anthropic Messages API, with
+  your key in the `ANTHROPIC_API_KEY` environment variable.
 
 ### Caches
 

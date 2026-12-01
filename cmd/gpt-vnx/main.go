@@ -35,7 +35,7 @@ func run(args []string) error {
 	refresh := fs.Bool("wiki-refresh", false, "download the wiki pages into a new snapshot next to the KMZ, write the manifest, and stop")
 	analyse := fs.Bool("analyse", true, "read the trail notes units with no cached reading through the AI provider")
 	reanalyse := fs.Bool("reanalyse", false, "read every trail notes unit again")
-	ai := fs.String("ai", "anthropic", "the AI provider: anthropic (ANTHROPIC_API_KEY) or claude-code (the claude CLI)")
+	ai := aiFlag(fs)
 	aiModel := fs.String("ai-model", vnxbuild.DefaultModel, "the model the readings use")
 	photos := fs.Bool("photos", false, "fetch each section's Wikiexplora photos and write gpt.vnz with them")
 	if err := fs.Parse(args); err != nil {
@@ -108,4 +108,10 @@ func run(args []string) error {
 		fmt.Printf("trail notes: %s; placed %v; %d placement errors\n", st.TrailNotes, st.Notes, len(st.PlaceErrors))
 	}
 	return nil
+}
+
+// aiFlag is -ai: the claude CLI by default; the Anthropic API only when asked
+// for.
+func aiFlag(fs *flag.FlagSet) *string {
+	return fs.String("ai", "claude-code", "the AI provider: claude-code (the claude CLI, on your Claude plan) or anthropic (the API, ANTHROPIC_API_KEY)")
 }
