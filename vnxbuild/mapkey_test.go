@@ -31,7 +31,9 @@ func terrain(t string) []vnx.Record {
 
 // TestNetworkMapKeyHasTheRowsOfItsLooks: a network's key has a row
 // for each look its arcs draw, in key order, and no other; a look is
-// predicted from all the records on an arc.
+// predicted from all the records on an arc. The line rows come first, then
+// a marker row for each custom type's marker (every custom type draws one),
+// labelled by its type.
 func TestNetworkMapKeyHasTheRowsOfItsLooks(t *testing.T) {
 	approx := []vnx.Record{rec(gptVerificationType, map[string]any{"status": "approximate"})}
 	for _, c := range []struct {
@@ -42,21 +44,21 @@ func TestNetworkMapKeyHasTheRowsOfItsLooks(t *testing.T) {
 		{"a regular route", keyNet([][]vnx.Record{routeRecords("R")}), []string{"Regular route"}},
 		{"an option on a lake, a regular route",
 			keyNet([][]vnx.Record{routeRecords("O"), terrain("lake")}, [][]vnx.Record{routeRecords("R"), terrain("trail")}),
-			[]string{"Regular route", "Option on water"}},
+			[]string{"Regular route", "Option on water", "Option"}},
 		{"an option over a regular route draws as the option",
-			keyNet([][]vnx.Record{routeRecords("R"), routeRecords("O")}), []string{"Option"}},
+			keyNet([][]vnx.Record{routeRecords("R"), routeRecords("O")}), []string{"Option", "Option"}},
 		{"a regular route on a river", keyNet([][]vnx.Record{routeRecords("R"), terrain("river")}),
 			[]string{"Paddling route"}},
 		{"an approximate stretch draws dashes only",
-			keyNet([][]vnx.Record{routeRecords("R"), approx}), []string{"Experimental, approximate or unverified"}},
+			keyNet([][]vnx.Record{routeRecords("R"), approx}), []string{"Experimental, approximate or unverified", "Verification"}},
 		{"an experimental stretch on a fjord",
 			keyNet([][]vnx.Record{routeRecords("O"), terrain("fjord"), {rec(gptExperimentalType, nil)}}, [][]vnx.Record{routeRecords("O")}),
-			[]string{"Option", "Experimental, approximate or unverified"}},
+			[]string{"Option", "Experimental, approximate or unverified", "Experimental", "Option"}},
 		{"a variant and an option share a row", keyNet([][]vnx.Record{routeRecords("O")}, [][]vnx.Record{{rec(gptVariantType, map[string]any{"mode": "both"})}}),
-			[]string{"Option or variant"}},
-		{"a variant alone", keyNet([][]vnx.Record{{rec(gptVariantType, map[string]any{"mode": "both"})}}), []string{"Variant"}},
+			[]string{"Option or variant", "Option", "Variant"}},
+		{"a variant alone", keyNet([][]vnx.Record{{rec(gptVariantType, map[string]any{"mode": "both"})}}), []string{"Variant", "Variant"}},
 		{"a one-way river draws dots over dashes",
-			keyNet([][]vnx.Record{routeRecords("R"), terrain("river"), approx, {rec(gptOneWayType, nil)}}), []string{"One-way (downstream)"}},
+			keyNet([][]vnx.Record{routeRecords("R"), terrain("river"), approx, {rec(gptOneWayType, nil)}}), []string{"One-way (downstream)", "One-way", "Verification"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			key, err := networkMapKey(c.net)

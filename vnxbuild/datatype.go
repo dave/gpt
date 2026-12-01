@@ -148,6 +148,7 @@ func modeField() map[string]any {
 func altRouteEntry(typ string, l map[string]any) map[string]any {
 	return map[string]any{
 		"datatype":   typ,
+		"marker":     typeMarkerOf(typ).wire(),
 		"label":      l,
 		"hosts":      []any{"highlight"},
 		"behaviours": []any{"plan", "list"},
@@ -327,16 +328,19 @@ func gptDatatypeEntry(folder string) map[string]any {
 	types = append(types,
 		map[string]any{
 			"datatype": gptExperimentalType,
+			"marker":   typeMarkerOf(gptExperimentalType).wire(),
 			"label":    label("Experimental", "Expérimental"),
 			"hosts":    []any{"highlight"},
 		},
 		map[string]any{
 			"datatype": gptOneWayType,
+			"marker":   typeMarkerOf(gptOneWayType).wire(),
 			"label":    label("One-way", "Sens unique"),
 			"hosts":    []any{"highlight"},
 		},
 		map[string]any{
 			"datatype": gptVerificationType,
+			"marker":   typeMarkerOf(gptVerificationType).wire(),
 			"label":    label("Verification", "Vérification"),
 			"hosts":    []any{"highlight"},
 			"fields": []any{
@@ -359,19 +363,21 @@ func gptDatatypeEntry(folder string) map[string]any {
 	}
 }
 
-// typeMarker is a GPT waypoint type's marker: its icon and hue.
+// typeMarker is a GPT type's marker: its icon and hue.
 type typeMarker struct {
 	icon string
 	hue  int
 }
 
-// gptTypeMarkers is each GPT waypoint type's marker. The type marker layer gives a custom type's records this
-// icon and hue, with marker type Primary and outline circle
-// (the app's type marker layer); intensity and darkness
-// stay the floor's Normal. gptDatatypeEntry writes it as each type's
-// `marker`, and the rules (gptrules.go typeMark) write only what differs
-// from it, so the type and its rules cannot drift. The highlight types have
-// none: no waypoint hosts them. An extended built-in cannot carry one.
+// gptTypeMarkers is each GPT custom type's marker. The app's type marker
+// layer gives a custom type's records this icon and hue, with marker type
+// Primary and outline circle; intensity and darkness stay the floor's
+// Normal. gptDatatypeEntry writes it as each type's `marker`, and the rules
+// (gptrules.go typeMark) write only what differs from it, so the type and
+// its rules cannot drift. Every custom type has one, the highlight types
+// too: the app draws every custom type's marker, so each GPT type gets a
+// fitting icon of its own, in a hue no other GPT key row uses. An extended
+// built-in cannot carry one.
 var gptTypeMarkers = map[string]typeMarker{
 	gptPassType:     {"lucide:mountain-snow", 210},
 	gptJunctionType: {"lucide:split", 0},
@@ -402,6 +408,13 @@ var gptTypeMarkers = map[string]typeMarker{
 	gptFjordType:         {"lucide:droplets", 210},
 	gptEmergencyExitType: {"lucide:circle-alert", 0},
 	gptHikerReportType:   {"lucide:message-circle", 55},
+	// The highlight types: hues 95, 175, 250, 320 and 345, which no other
+	// GPT type uses.
+	gptOptionType:       {"lucide:git-branch", 250},
+	gptVariantType:      {"lucide:git-fork", 320},
+	gptExperimentalType: {"lucide:flask-conical", 175},
+	gptOneWayType:       {"lucide:arrow-right", 95},
+	gptVerificationType: {"lucide:badge-check", 345},
 }
 
 // typeMarkerOf is typ's marker. A type with none is a bug in this module.
