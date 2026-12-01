@@ -36,6 +36,11 @@ const (
 // thin red row each, which checkStyleKey matches by its stripe alone, both
 // ways. "{alt}" is "Option", "Variant" or "Option or variant", as the
 // network has them (an Option and a Variant draw alike).
+//
+// The viatrail-style: scheme (here and in markkey.go's markLook.row) is the
+// Viatrail app's swatch link: the app draws each row's look as a sample.
+// It is kept as data in the note text (N6, lead ruling 2026-12-02); vnx
+// itself does not name it.
 var keyRows = [...]string{
 	keyRegular:      "| [](viatrail-style:line?hue=0&intensity=intense) | Regular route |",
 	keyOption:       "| [](viatrail-style:line?hue=0&width=2) | {alt} |",
