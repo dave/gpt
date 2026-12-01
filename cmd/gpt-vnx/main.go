@@ -3,8 +3,8 @@
 //
 //	go run github.com/dave/gpt/cmd/gpt-vnx@<version> -input "GPT Master.kmz" -out out
 //
-// Heights come from SRTM, cached under ~/.gpt-cache-YYYY-MM/elevations like
-// the gpt tool's own.
+// Heights come from the Terrain Tiles on AWS (Terrarium), cached under
+// ~/.gpt-cache-YYYY-MM/terrarium.
 package main
 
 import (
@@ -57,14 +57,11 @@ func run(args []string) error {
 	}
 	now := time.Now()
 	gptCache := filepath.Join(home, fmt.Sprintf(".gpt-cache-%04d-%02d", now.Year(), now.Month()))
-	eleDir := filepath.Join(gptCache, "elevations")
-	if err := os.MkdirAll(eleDir, 0o777); err != nil {
-		return err
-	}
+	terrainDir := filepath.Join(gptCache, "terrarium")
 	if *photos && !*notes {
 		return fmt.Errorf("-photos needs -notes: a section's photos are found by its note's Wikiexplora link")
 	}
-	h, err := vnxbuild.NewSRTM(eleDir)
+	h, _, err := vnxbuild.NewTerrarium(vnxbuild.TerrariumURL, terrainDir)
 	if err != nil {
 		return err
 	}

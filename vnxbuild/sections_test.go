@@ -15,7 +15,7 @@ import (
 // sections with it.
 func sectionNetwork(section *routedata.Section, st *Stats) (*sectionBuild, error) {
 	ctx := context.Background()
-	sb, err := addSection(ctx, section, NewHeights(&fakeSRTM{}), st)
+	sb, err := addSection(ctx, section, NewHeights(&fakeHeights{}), st)
 	if err != nil {
 		return nil, err
 	}

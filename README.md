@@ -54,7 +54,7 @@ Usage of gpt:
 [VNX](https://github.com/dave/vnx) file, `gpt.vnx`:
 
 - one network per section, its lines joined by the vnx merge library, with
-  SRTM heights on every point;
+  a height on every point from the Terrain Tiles on AWS (below);
 - the regular routes, options and variants, terrain, experimental, verification
   and one-way stretches as highlights over the network's arcs;
 - the section waypoints, the resupply towns, place names, start and end points
@@ -124,8 +124,37 @@ Two providers:
 ### Caches
 
 Everything the tool downloads or reads is cached under `~/.gpt-cache-YYYY-MM/`
-(a new folder each month): `elevations` (SRTM tiles), `notes-analysis` (the
+(a new folder each month): `terrarium` (terrain tiles), `notes-analysis` (the
 note readings) and `wiki-photos` (pages and photos for `-photos`).
+
+### Heights
+
+Every height in the file (each line point, node and waypoint) comes from the
+[Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/), in the
+Terrarium encoding (`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`,
+public, no key): sampled at zoom 12 by bilinear interpolation between the
+four pixel centres around the point. The KMZ's own altitudes are not used.
+A tile that cannot be fetched or decoded stops the build, naming its URL.
+
+The terrain tiles' attribution, as the dataset
+([tilezen/joerd](https://github.com/tilezen/joerd/blob/master/docs/attribution.md))
+asks for it:
+
+> Mapzen; ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc.,
+> imagery and funded under National Science Foundation awards 1043681,
+> 1559691, and 1542736; Australia terrain data © Commonwealth of Australia
+> (Geoscience Australia) 2017; Austria terrain data © offene Daten
+> Österreichs – Digitales Geländemodell (DGM) Österreich; Canada terrain data
+> contains information licensed under the Open Government Licence – Canada;
+> Europe terrain data produced using Copernicus data and information funded by
+> the European Union - EU-DEM layers; Global ETOPO1 terrain data U.S. National
+> Oceanic and Atmospheric Administration; Mexico terrain data source: INEGI,
+> Continental relief, 2016; New Zealand terrain data Copyright 2011 Crown
+> copyright (c) Land Information New Zealand and the New Zealand Government
+> (All rights reserved); Norway terrain data © Kartverket; United Kingdom
+> terrain data © Environment Agency copyright and/or database right 2015. All
+> rights reserved; United States 3DEP (formerly NED) and global GMTED2010 and
+> SRTM terrain data courtesy of the U.S. Geological Survey.
 
 ### Photos
 

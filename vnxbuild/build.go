@@ -52,7 +52,7 @@ func GPTRulings() Rulings {
 // Options are what Build needs.
 type Options struct {
 	Input   string   // the KMZ
-	Heights *Heights // SRTM heights: routedata's scan and the merge's fill
+	Heights *Heights // terrain heights: routedata's scan and the merge's fill
 	Rulings Rulings
 	// Notes builds the trail notes; nil builds none.
 	Notes *NotesOptions
@@ -126,7 +126,7 @@ type sectionBuild struct {
 	hazards map[int][]string
 }
 
-// loadKMZ reads the KMZ, its sha-256, and scans it with routedata, SRTM
+// loadKMZ reads the KMZ, its sha-256, and scans it with routedata, terrain
 // heights on (a missing height is an error).
 func loadKMZ(path string, h *Heights) (kml.Root, *routedata.Data, string, error) {
 	raw, err := os.ReadFile(path)
@@ -139,7 +139,7 @@ func loadKMZ(path string, h *Heights) (kml.Root, *routedata.Data, string, error)
 		return kml.Root{}, nil, "", fmt.Errorf("loading %s: %w", path, err)
 	}
 	if h == nil {
-		return kml.Root{}, nil, "", fmt.Errorf("no SRTM heights")
+		return kml.Root{}, nil, "", fmt.Errorf("no height source")
 	}
 	globals.LOG = false
 	globals.SrtmClient = h

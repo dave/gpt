@@ -86,7 +86,7 @@ func TestBuildWithNotes(t *testing.T) {
 	manifest := writeFixtureSnapshot(t, kmz)
 	cache := t.TempDir()
 	model := &readsAll{}
-	o := Options{Input: kmz, Heights: NewHeights(&fakeSRTM{}), Rulings: emptyRulings(),
+	o := Options{Input: kmz, Heights: NewHeights(&fakeHeights{}), Rulings: emptyRulings(),
 		Notes: &NotesOptions{Manifest: manifest, Analyse: AnalyseOptions{Provider: model, Analyse: true, CacheDir: cache}}}
 	doc, st, err := Build(context.Background(), o)
 	if err != nil {

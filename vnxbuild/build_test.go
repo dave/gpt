@@ -16,10 +16,10 @@ import (
 	"github.com/dave/vnx/go/pkg/vnx"
 )
 
-// fakeSRTM gives every point a height from its position, with no network.
-type fakeSRTM struct{ calls int }
+// fakeHeights gives every point a height from its position, with no network.
+type fakeHeights struct{ calls int }
 
-func (f *fakeSRTM) GetElevation(_ *http.Client, lat, lon float64) (float64, error) {
+func (f *fakeHeights) GetElevation(_ *http.Client, lat, lon float64) (float64, error) {
 	f.calls++
 	return 500 + (lon+72)*10000 + (lat+45)*1000, nil
 }
@@ -104,17 +104,17 @@ func emptyRulings() Rulings {
 	return Rulings{PiecesKept: map[string]bool{}, KeptTails: map[string]float64{}, RegularBranches: map[string]map[string]string{}}
 }
 
-// The made-up KMZ builds end to end with SRTM faked, and the file it writes
+// The made-up KMZ builds end to end with the heights faked, and the file it writes
 // reads back.
 func TestBuildFixtureKMZ(t *testing.T) {
-	src := &fakeSRTM{}
+	src := &fakeHeights{}
 	path := fixtureKMZ(t, 0)
 	doc, st, err := Build(context.Background(), Options{Input: path, Heights: NewHeights(src), Rulings: emptyRulings()})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if src.calls == 0 {
-		t.Error("SRTM was never asked for a height")
+		t.Error("the height source was never asked for a height")
 	}
 	if st.Networks != 2 || len(doc.Networks) != 2 {
 		t.Fatalf("%d networks, want 2", st.Networks)
@@ -164,7 +164,7 @@ func TestBuildFixtureKMZ(t *testing.T) {
 		t.Errorf("the camp's records %v have no Camp", n1.Points[0].Data)
 	}
 	if len(doc.Points) != 1 || doc.Points[0].Name != "Villa Uno" || doc.Points[0].At.Ele == nil {
-		t.Errorf("library points %+v, want Villa Uno with an SRTM height", doc.Points)
+		t.Errorf("library points %+v, want Villa Uno with a height", doc.Points)
 	}
 	for _, k := range []string{datatypesKey, rulesetsKey} {
 		if _, ok := doc.GetAppKey(k); !ok {
@@ -194,24 +194,26 @@ func TestBuildFixtureKMZ(t *testing.T) {
 	}
 }
 
-// A missing SRTM height stops the build, naming the point.
+// A height that is not a number stops the build, naming the point.
 func TestBuildFailsOnMissingHeight(t *testing.T) {
 	path := fixtureKMZ(t, 0.5)
-	_, _, err := Build(context.Background(), Options{Input: path, Heights: NewHeights(nanSRTM{}), Rulings: emptyRulings()})
-	if err == nil || !strings.Contains(err.Error(), "SRTM has no height at") {
-		t.Fatalf("err %v, want SRTM has no height at a point", err)
+	_, _, err := Build(context.Background(), Options{Input: path, Heights: NewHeights(nanHeights{}), Rulings: emptyRulings()})
+	if err == nil || !strings.Contains(err.Error(), "the height at") {
+		t.Fatalf("err %v, want an error naming the point", err)
 	}
 }
 
-type nanSRTM struct{}
+type nanHeights struct{}
 
-func (nanSRTM) GetElevation(*http.Client, float64, float64) (float64, error) { return math.NaN(), nil }
+func (nanHeights) GetElevation(*http.Client, float64, float64) (float64, error) {
+	return math.NaN(), nil
+}
 
 // A cross-section join: GPT02's loose start lies 4.7 m from GPT01's option
 // line, so GPT01's line is cut there and GPT02's start moves onto the cut:
 // both networks have a node at one coordinate, with one height.
 func TestCrossSectionJoinSharesOneNode(t *testing.T) {
-	doc, st, err := Build(context.Background(), Options{Input: fixtureKMZ(t, 0), Heights: NewHeights(&fakeSRTM{}), Rulings: emptyRulings()})
+	doc, st, err := Build(context.Background(), Options{Input: fixtureKMZ(t, 0), Heights: NewHeights(&fakeHeights{}), Rulings: emptyRulings()})
 	if err != nil {
 		t.Fatal(err)
 	}

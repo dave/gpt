@@ -115,7 +115,7 @@ func libraryWaypoints(root kml.Root, secs map[string]*sectionBuild, h *Heights, 
 				return nil, fmt.Errorf("placemark %q in %q is not a point", p.Name, f.Name)
 			}
 			pos := p.Point.Pos()
-			// The KMZ's own altitudes are not kept: every height is SRTM's.
+			// The KMZ's own altitudes are not kept: every height is the terrain tiles'.
 			ele, err := h.GetElevation(nil, pos.Lat, pos.Lon)
 			if err != nil {
 				return nil, fmt.Errorf("points folder %q, placemark %q: %w", f.Name, p.Name, err)
