@@ -79,6 +79,12 @@ type Stats struct {
 	AltDuplicates            []string
 	NamedUsed                map[string]bool
 	SameWayDuplicates        []string
+	Points                   int            // section points, in the networks
+	Library                  map[string]int // library waypoints, by KMZ folder
+	LibraryRecs              map[string]int // by record type, on library waypoints
+	Rules                    int
+	LongestRuleName          string
+	Cleanup                  cleanupCounts
 }
 
 // sectionBuild is one section's network while it is built.
@@ -123,11 +129,12 @@ func loadKMZ(path string, h *Heights) (kml.Root, *routedata.Data, string, error)
 
 // Build builds the GPT document from the KMZ.
 func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
-	_, data, sum, err := loadKMZ(o.Input, o.Heights)
+	root, data, sum, err := loadKMZ(o.Input, o.Heights)
 	if err != nil {
 		return nil, nil, err
 	}
-	st := &Stats{Source: filepath.Base(o.Input), SHA256: sum, Highlights: map[string]int{}}
+	st := &Stats{Source: filepath.Base(o.Input), SHA256: sum, Highlights: map[string]int{},
+		Library: map[string]int{}, LibraryRecs: map[string]int{}}
 	if err := checkBranches(data, o.Rulings); err != nil {
 		return nil, nil, err
 	}
@@ -145,6 +152,7 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 		return nil, nil, fmt.Errorf("the joins between sections: %w", err)
 	}
 	doc := &vnx.Document{Folders: []vnx.Folder{{ID: gptFolder, Name: "Greater Patagonian Trail"}}}
+	secs := map[string]*sectionBuild{}
 	for _, sb := range sbs {
 		if err := sb.convert(ctx); err != nil {
 			return nil, nil, fmt.Errorf("%s: %w", sb.net.Name, err)
@@ -152,16 +160,58 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 		if err := sb.walkHighlights(st, o.Rulings); err != nil {
 			return nil, nil, err
 		}
+		for _, w := range sb.section.Waypoints {
+			p, err := sectionPoint(w, &st.Cleanup)
+			if err != nil {
+				return nil, nil, fmt.Errorf("%s: %w", sb.net.Name, err)
+			}
+			sb.net.Points = append(sb.net.Points, p)
+		}
+		secs[sb.section.Key.Code()] = sb
+	}
+	lib, err := libraryWaypoints(root, secs, o.Heights, st)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, sb := range sbs {
 		pruned, err := sb.pruneUnrouted()
 		if err != nil {
 			return nil, nil, err
 		}
 		st.AltPrunedArcs += pruned
 		st.SplitArcs += sb.canon.splits
+		// The map key is the top of the network's note (#1262; Dave,
+		// B-518). The trail notes will follow it (mapKeyNote, T3); with
+		// none yet, the note is the key alone.
+		key, err := networkMapKey(&sb.net)
+		if err != nil {
+			return nil, nil, err
+		}
+		sb.net.Data = withNote(key, sb.net.Data)
 		doc.Networks = append(doc.Networks, sb.net)
 		st.Nodes += len(sb.net.Nodes)
 		st.Arcs += len(sb.net.Arcs)
+		st.Points += len(sb.net.Points)
 	}
+	doc.Folders = append(doc.Folders, lib.folders...)
+	for _, w := range lib.waypoints {
+		doc.Points = append(doc.Points, *w)
+	}
+	if err := doc.SetAppKey(datatypesKey, []any{gptDatatypeEntry(gptFolder)}); err != nil {
+		return nil, nil, err
+	}
+	lines, waypoints, longest, err := gptRuleSets()
+	if err != nil {
+		return nil, nil, err
+	}
+	st.Rules, st.LongestRuleName = len(lines)+len(waypoints), longest
+	if err := doc.SetAppKey(rulesetsKey, []any{
+		gptRulesetEntry(gptLinesSet, lines),
+		gptRulesetEntry(gptWaypointsSet, waypoints),
+	}); err != nil {
+		return nil, nil, err
+	}
+	st.Cleanup.Highlights = countHighlights(doc)
 	st.Networks = len(doc.Networks)
 	if err := checkNamedRoutes(st.NamedUsed, o.Rulings); err != nil {
 		return nil, nil, err

@@ -6,27 +6,11 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/dave/gpt/geo"
 	"github.com/dave/gpt/globals"
 	"github.com/dave/gpt/routedata"
 	"github.com/dave/vnx/go/pkg/vnx"
-)
-
-// The record types the highlights carry. They are plain strings: the GPT
-// file's own types and the app's built-in Route and Terrain.
-const (
-	typeRoute           = "app.viatrail.route"
-	typeTerrain         = "app.viatrail.terrain"
-	gptExperimentalType = "com.wikiexplora.gpt.experimental"
-	gptVerificationType = "com.wikiexplora.gpt.verification"
-	gptOneWayType       = "com.wikiexplora.gpt.one_way"
-	// The option and variant route types (Dave, Q-592): each a UUID, as the
-	// app gives a type made in its settings.
-	gptOptionType  = "1ef6b4d6-2141-4b2f-b908-6661d5d450e0"
-	gptVariantType = "c232d48d-8636-4c19-98c9-07f3bae4b120"
 )
 
 // routeClasses are the route record types.
@@ -89,43 +73,6 @@ func rec(typ string, body map[string]any) vnx.Record {
 		body = map[string]any{}
 	}
 	return vnx.Record{Type: typ, Body: body}
-}
-
-// highlightName is a route's highlight name: "Option 1 C", "Variant A
-// (name)", "Northbound hiking alternatives 1".
-func highlightName(route *routedata.Route) string {
-	var dir string
-	switch route.Key.Direction {
-	case "N":
-		dir = "northbound"
-	case "S":
-		dir = "southbound"
-	}
-	var name string
-	switch {
-	case route.Key.Required == globals.REGULAR:
-		name = strings.TrimSpace(route.Section.Name + " " + dir)
-	case route.Key.Alternatives:
-		name = strings.TrimSpace(fmt.Sprintf("%s hiking alternatives %d", dir, route.Key.AlternativesIndex))
-	case route.Key.Option == 0:
-		name = fmt.Sprintf("variant %s%s", route.Key.Variant, route.Key.Network)
-		if route.Name != "" {
-			name += fmt.Sprintf(" (%s)", route.Name)
-		}
-	default:
-		// A sub-route is "Option 1 C", so it sorts under "Option 1" (Dave,
-		// Q-614).
-		name = fmt.Sprintf("option %d", route.Key.Option)
-		if route.Key.Variant != "" {
-			name += " " + route.Key.Variant
-		}
-		name += route.Key.Network
-		if route.Option != "" && route.Key.Variant == "" && (route.Key.Network == "" || route.Key.Network == "a") {
-			name += fmt.Sprintf(" (%s)", route.Option)
-		}
-	}
-	r, n := utf8.DecodeRuneInString(name)
-	return string(unicode.ToUpper(r)) + name[n:]
 }
 
 // walkHighlights is the last step of a section's network, after the

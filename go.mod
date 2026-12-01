@@ -9,6 +9,7 @@ require (
 	github.com/go-shiori/obelisk v0.0.0-20251018085940-a77acb503b85
 	github.com/tkrajina/go-elevations v0.1.0
 	golang.org/x/net v0.25.0
+	golang.org/x/text v0.21.0
 )
 
 require (
@@ -24,6 +25,5 @@ require (
 	golang.org/x/image v0.23.0 // indirect
 	golang.org/x/sync v0.10.0 // indirect
 	golang.org/x/sys v0.20.0 // indirect
-	golang.org/x/text v0.21.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )

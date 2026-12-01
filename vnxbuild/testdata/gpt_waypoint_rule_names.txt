@@ -1,0 +1,34 @@
+Pass → importance +1, bright marker
+Ford → importance 0
+Bridge → importance -2, pale orange bridge icon
+Zipline → importance 0, red zipline icon
+Settler → importance 0, barn icon
+Puesto → importance -1, pale cabin icon
+Building → importance -2, pale marker
+Abandoned building → importance -2, pale cabin icon
+Put-in, take-out or river mouth → importance -1
+Rapids → importance +1, bright red rapids icon
+Port → importance -1, pale pier icon
+Ferry crossing → importance 0, ferry icon
+Camp, shelter or hotel → importance 0
+Junction → importance -2, pale marker
+Summit → importance 0
+Viewpoint → importance 0
+Landmark → importance -1, pale marker
+Road end → importance -2, pale marker
+Transport → importance 0
+Airfield → importance -1, pale marker
+Park ranger → importance 0
+Police → importance 0
+Border → importance +1
+Glacier → importance -1, pale marker
+Hot spring → importance 0
+Gate → importance -2, pale marker
+Fence → importance -2, pale marker
+Lake → importance -2, pale marker
+River → importance -2, pale marker
+Fjord → importance -2, pale marker
+Emergency exit → importance 0, bright marker
+Hiker report → importance -1, secondary marker
+Hiker-report stretch → secondary marker
+Trailhead → importance +5, flag icon

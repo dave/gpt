@@ -2,6 +2,7 @@ package vnxbuild
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"net/http"
 	"path/filepath"
@@ -34,6 +35,10 @@ func line(lat0, lon0, lat1, lon1 float64, n int) geo.Line {
 		l = append(l, geo.Pos{Lat: lat0 + (lat1-lat0)*f, Lon: lon0 + (lon1-lon0)*f})
 	}
 	return l
+}
+
+func point(name string, lat, lon float64) *kml.Placemark {
+	return &kml.Placemark{Name: name, Point: &kml.Point{Coordinates: fmt.Sprintf("%v,%v,0", lon+shift, lat)}}
 }
 
 func seg(name string, l geo.Line) *kml.Placemark {
@@ -80,7 +85,12 @@ func fixtureKMZ(t *testing.T, dLon float64) string {
 					}},
 				}},
 			}},
-			{Name: "Points"},
+			{Name: "Points", Folders: []*kml.Folder{
+				{Name: "Waypoints by Section", Folders: []*kml.Folder{
+					{Name: sec1, Placemarks: []*kml.Placemark{point("Camp {A} [0.4/850] (Lake)-", -45.0001, -71.995)}},
+				}},
+				{Name: "Resupply Locations", Placemarks: []*kml.Placemark{point("Villa Uno {01}", -45.001, -71.99)}},
+			}},
 		},
 	}}}}
 	path := filepath.Join(t.TempDir(), "fixture.kmz")
@@ -144,6 +154,27 @@ func TestBuildFixtureKMZ(t *testing.T) {
 			if v.Ele == nil {
 				t.Errorf("%s: node %s has no height", n.Name, k)
 			}
+		}
+	}
+	// T2: the section point, the library town, the data types, the rule
+	// sets and each network's map key.
+	if len(n1.Points) != 1 || n1.Points[0].Name != "Camp (Lake)" {
+		t.Errorf("GPT01 points %+v, want the one camp", n1.Points)
+	} else if !slices.ContainsFunc(n1.Points[0].Data, func(r vnx.Record) bool { return r.Type == typeCamp }) {
+		t.Errorf("the camp's records %v have no Camp", n1.Points[0].Data)
+	}
+	if len(doc.Points) != 1 || doc.Points[0].Name != "Villa Uno" || doc.Points[0].At.Ele == nil {
+		t.Errorf("library points %+v, want Villa Uno with an SRTM height", doc.Points)
+	}
+	for _, k := range []string{datatypesKey, rulesetsKey} {
+		if _, ok := doc.GetAppKey(k); !ok {
+			t.Errorf("no %s app key", k)
+		}
+	}
+	for _, n := range doc.Networks {
+		notes := noteTexts(n.Data)
+		if len(notes) != 1 || !strings.HasPrefix(notes[0], "| | |\n|---|---|\n| [](viatrail-style:line?") {
+			t.Errorf("%s: notes %q, want the map key", n.Name, notes)
 		}
 	}
 	out := filepath.Join(t.TempDir(), "gpt.vnx")
@@ -280,4 +311,15 @@ func TestSplitKeepsEarlierWalkOnLiveArcs(t *testing.T) {
 			t.Errorf("walk %d runs %v, want %v", id, got, want)
 		}
 	}
+}
+
+func noteTexts(recs []vnx.Record) []string {
+	var out []string
+	for _, r := range recs {
+		if r.Type == typeNote {
+			s, _ := r.Body["text"].(string)
+			out = append(out, s)
+		}
+	}
+	return out
 }

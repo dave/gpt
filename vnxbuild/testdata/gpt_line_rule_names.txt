@@ -1,0 +1,8 @@
+Regular route → bright red line, no name, card
+Option → thin red line, name, no card
+Variant → thin red line, name, no card
+Experimental, approximate or unverified route → dashed line
+One-way → dotted line
+Terrain → name
+Paddling → blue line
+Networks → card, importance +5
