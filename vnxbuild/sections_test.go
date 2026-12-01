@@ -10,6 +10,10 @@ import (
 	"github.com/dave/vnx/go/pkg/vnx"
 )
 
+// testRulings are the rulings sectionNetwork builds with: none, unless a
+// test sets them.
+var testRulings Rulings
+
 // sectionNetwork is one section built on its own, as Build builds each: its
 // segments merged, its highlights and its points. The notes tests build
 // sections with it.
@@ -22,7 +26,7 @@ func sectionNetwork(section *routedata.Section, st *Stats) (*sectionBuild, error
 	if err := sb.convert(ctx); err != nil {
 		return nil, err
 	}
-	if err := sb.walkHighlights(st, Rulings{}); err != nil {
+	if err := sb.walkHighlights(st, testRulings); err != nil {
 		return nil, err
 	}
 	for _, w := range section.Waypoints {
