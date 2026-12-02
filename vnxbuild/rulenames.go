@@ -15,7 +15,7 @@ import (
 // build: there is no fallback word.
 
 // hueWords is the colour word for each hue the sample rules use.
-var hueWords = map[int]string{0: "red", 4: "red", 30: "orange", 42: "amber", 55: "yellow", 140: "green", 210: "blue", 285: "purple"}
+var hueWords = map[int]string{0: "red", 4: "red", 30: "orange", 42: "amber", 55: "yellow", 140: "green", 210: "blue", 285: "purple", 330: "pink"}
 
 // iconWords is the word for each icon the sample rules use.
 var iconWords = map[string]string{
@@ -271,8 +271,13 @@ func markEffect(m map[string]any, data bool) ([]string, error) {
 // second record of one type, or a record that is not an object with its
 // "@type" has no word and is an error.
 func ruleEffect(r map[string]any) (string, error) {
-	if b, ok := r["behaviour"]; ok {
-		return "", fmt.Errorf("behaviour %v has no word", b)
+	var out []string
+	if x, ok := r["behaviour"]; ok {
+		w, err := behaviourEffect(x)
+		if err != nil {
+			return "", err
+		}
+		out = append(out, w...)
 	}
 	recs := map[string]look{}
 	if x, ok := r["style"]; ok {
@@ -306,7 +311,6 @@ func ruleEffect(r map[string]any) (string, error) {
 			recs[typ] = body
 		}
 	}
-	var out []string
 	if l, ok := recs[typeStyleLine]; ok {
 		w, err := lineEffect(l)
 		if err != nil {
@@ -437,4 +441,35 @@ func nameRules(rules []any) (string, error) {
 		}
 	}
 	return longest, nil
+}
+
+// behaviourEffect is a rule's behaviour record in words: only close is used.
+func behaviourEffect(x any) ([]string, error) {
+	rec, err := asMap(x, "the behaviour")
+	if err != nil {
+		return nil, err
+	}
+	if t, err := required(rec, vnx.TypeKey, "the behaviour", asString); err != nil {
+		return nil, err
+	} else if t != typeBehaviour {
+		return nil, fmt.Errorf("the behaviour record is %q, want %s", t, typeBehaviour)
+	}
+	var out []string
+	for k, v := range rec {
+		if k == vnx.TypeKey {
+			continue
+		}
+		if k != "close" {
+			return nil, fmt.Errorf("behaviour key %q has no word", k)
+		}
+		w, err := yesNo(v, "close", "open")
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, w)
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("the behaviour sets nothing")
+	}
+	return out, nil
 }

@@ -77,7 +77,8 @@ type Stats struct {
 	AltSplit                 []string
 	AltBackwards, AltCut     int
 	AltPrunedArcs            int
-	AltCutShared             int // cut arcs kept because another route walks them
+	AltCutShared             int            // cut arcs kept because another route walks them
+	UsedByArcs               map[string]int // arcs by Used by value
 	AltLinked, AltOutAndBack []string
 	AltDirect                []string
 	AltKeptTails             []string
@@ -162,7 +163,7 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 		return nil, nil, err
 	}
 	st := &Stats{Source: filepath.Base(o.Input), SHA256: sum, Highlights: map[string]int{},
-		Library: map[string]int{}, LibraryRecs: map[string]int{}, Notes: map[string]int{}}
+		Library: map[string]int{}, LibraryRecs: map[string]int{}, Notes: map[string]int{}, UsedByArcs: map[string]int{}}
 	if err := checkBranches(data, o.Rulings); err != nil {
 		return nil, nil, err
 	}
@@ -214,6 +215,9 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 		}
 		st.AltPrunedArcs += pruned
 		st.AltCutShared += sb.sharedCuts
+		if err := sb.addUsedBy(st); err != nil {
+			return nil, nil, err
+		}
 		st.SplitArcs += sb.canon.splits
 		// The map key is the top of the network's note, before the
 		// Wikiexplora link and the trail notes.
@@ -238,6 +242,9 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 	doc.Folders = append(doc.Folders, lib.folders...)
 	for _, w := range lib.waypoints {
 		doc.Points = append(doc.Points, *w)
+	}
+	if err := doc.SetAppKey(valuesKey, []any{displayValueEntry(gptFolder)}); err != nil {
+		return nil, nil, err
 	}
 	if err := doc.SetAppKey(datatypesKey, []any{gptDatatypeEntry(gptFolder)}); err != nil {
 		return nil, nil, err

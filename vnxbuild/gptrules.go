@@ -169,8 +169,12 @@ func gptRuleSets() (lines, waypoints []any, longest string, err error) {
 		// show-name No, so this rule sets it.
 		line("Terrain", []cond{dataCond(typeTerrain, "", "present", nil)}, look{"show-name": "yes"}),
 		line("Paddling", []cond{dataCond(typeTerrain, "terrain", "one_of", []any{"fjord", "lake", "river"})}, look{"hue": 210}),
+		// The Used by highlights are only for the Display options rules:
+		// their type's marker is hidden, so the map draws nothing new.
+		gRule("Used by", hl, present(gptUsedByType), dataMarkers(gptUsedByType, nil, look{"marker-type": "none"})),
 		gRule("Networks", []string{"network"}, nil, cardRec(look{"importance": 5, "show-card": "yes"})),
 	}
+	lines = append(lines, displayRules()...)
 	waypoints = []any{
 		typeMark("Pass", gptPassType, []cond{dataCond(gptPassType, "", "present", nil)},
 			"lucide:mountain-snow", 210, "intense", 1),
@@ -248,4 +252,105 @@ func gptRulesetEntry(name string, rules []any) map[string]any {
 		"folder":  gptFolder,
 		"rules":   rules,
 	}
+}
+
+// behaviourRule is a rule whose action is a behaviour record (close), not a
+// style.
+func behaviourRule(name string, items []string, conds []cond, b look) map[string]any {
+	r := gRule(name, items, conds)
+	r["behaviour"] = styleRec(typeBehaviour, b)
+	return r
+}
+
+// The Display options value: one pinned value in the GPT folder whose fields
+// change the GPT lines' look. Line style is Plain (the default: today's
+// look, land red and paddling blue) or Terrain (one colour per land
+// terrain); Show hiking or Show packrafting set to No closes the stretches
+// only that group uses (the Used by highlights), and both No closes the
+// stretches both use too.
+const (
+	valuesKey         = "app.viatrail.values"
+	displayValueName  = "Display options"
+	fieldLineStyle    = "line_style"
+	fieldShowHiking   = "show_hiking"
+	fieldShowPackraft = "show_packrafting"
+	stylePlain        = "plain"
+	styleTerrain      = "terrain"
+	// displayRulePrefix starts every Display options rule's name: in the
+	// value's default state none of them matches.
+	displayRulePrefix = "Display options: "
+	// displayPinnedAt is when the value was pinned: a fixed time, so two
+	// builds write the same bytes.
+	displayPinnedAt = "2026-12-03T00:00:00Z"
+)
+
+// displayValueEntry is the "Display options" value: Line style (Plain),
+// then Show hiking and Show packrafting (both Yes).
+func displayValueEntry(folder string) map[string]any {
+	return map[string]any{
+		"name":   displayValueName,
+		"folder": folder,
+		"pinned": displayPinnedAt,
+		"icon":   "lucide:sliders-horizontal",
+		"fields": []any{
+			map[string]any{"name": fieldLineStyle, "kind": "enum", "label": label("Line style", "Style de ligne"),
+				"options": []any{
+					option(stylePlain, "Plain", "Uni"),
+					option(styleTerrain, "Terrain", "Terrain"),
+				},
+				"note": label("Plain: land red, paddling blue. Terrain: one colour per land terrain.",
+					"Uni : terre en rouge, pagaie en bleu. Terrain : une couleur par terrain terrestre.")},
+			map[string]any{"name": fieldShowHiking, "kind": "bool", "label": label("Show hiking", "Afficher la randonnée"),
+				"note": label("No: close the stretches only hikers use.", "Non : fermer les tronçons des seuls randonneurs.")},
+			map[string]any{"name": fieldShowPackraft, "kind": "bool", "label": label("Show packrafting", "Afficher le packraft"),
+				"note": label("No: close the stretches only packrafters use.", "Non : fermer les tronçons des seuls packrafteurs.")},
+		},
+		"data": map[string]any{fieldLineStyle: stylePlain, fieldShowHiking: true, fieldShowPackraft: true},
+	}
+}
+
+// valueCond is a condition on a field of the Display options value.
+func valueCond(field, op string, operand ...any) cond {
+	c := cond{"field": "value", "operator": op, "value-name": displayValueName, "data-field": field}
+	if len(operand) == 1 {
+		c["operand"] = operand[0]
+	}
+	return c
+}
+
+// terrainHues are the land terrains' colours under Line style Terrain, hue
+// only (dots mean one-way water in the GPT): the colours of the Patagonia
+// sample's Terrain style. Fjord, lake and river keep the Paddling blue;
+// ferry and a stretch with no terrain stay red.
+var terrainHues = []struct {
+	name, terrain string
+	hue           int
+}{
+	{"Trail", "trail", 140},
+	{"Major road", "major_road", 30},
+	{"Minor road", "minor_road", 55},
+	{"Cross country", "cross_country", 330},
+	{"Bush bash", "bush_bash", 285},
+}
+
+// displayRules are the Display options rules, at the end of "GPT lines":
+// the Close rules on the Used by highlights, then the Terrain colours.
+func displayRules() []any {
+	hl := []string{"highlight"}
+	closeIt := look{"close": "yes"}
+	usedByIs := func(v string) cond { return dataCond(gptUsedByType, "used_by", "one_of", []any{v}) }
+	rules := []any{
+		behaviourRule(displayRulePrefix+"Show hiking No, Hikers", hl,
+			[]cond{valueCond(fieldShowHiking, "is_false"), usedByIs(usedHikers)}, closeIt),
+		behaviourRule(displayRulePrefix+"Show packrafting No, Packrafters", hl,
+			[]cond{valueCond(fieldShowPackraft, "is_false"), usedByIs(usedPackrafters)}, closeIt),
+		behaviourRule(displayRulePrefix+"both No, Both", hl,
+			[]cond{valueCond(fieldShowHiking, "is_false"), valueCond(fieldShowPackraft, "is_false"), usedByIs(usedBoth)}, closeIt),
+	}
+	for _, t := range terrainHues {
+		rules = append(rules, gRule(displayRulePrefix+"Line style Terrain, "+t.name, hl,
+			[]cond{valueCond(fieldLineStyle, "one_of", []any{styleTerrain}), dataCond(typeTerrain, "terrain", "is", t.terrain)},
+			lineRec(look{"hue": t.hue})))
+	}
+	return rules
 }

@@ -32,6 +32,9 @@ const (
 	gptPaddleType       = "com.wikiexplora.gpt.packrafting"
 	gptJunctionType     = "com.wikiexplora.gpt.junction"
 	gptOneWayType       = "com.wikiexplora.gpt.one_way"
+	// gptUsedByType says who travels a stretch: hikers, packrafters or
+	// both. The Display options rules close its highlights.
+	gptUsedByType = "com.wikiexplora.gpt.used_by"
 )
 
 // The GPT's option and variant route types: each a UUID, as
@@ -355,6 +358,23 @@ func gptDatatypeEntry(folder string) map[string]any {
 			},
 			"summary": `{{option "status"}}`,
 		},
+		map[string]any{
+			"datatype": gptUsedByType,
+			"marker":   typeMarkerOf(gptUsedByType).wire(),
+			"label":    label("Used by", "Emprunté par"),
+			"hosts":    []any{"highlight"},
+			"fields": []any{
+				map[string]any{
+					"name": "used_by", "kind": "enum", "label": label("Used by", "Emprunté par"),
+					"options": []any{
+						option(usedHikers, "Hikers", "Randonneurs"),
+						option(usedPackrafters, "Packrafters", "Packrafteurs"),
+						option(usedBoth, "Both", "Les deux"),
+					},
+				},
+			},
+			"summary": `{{option "used_by"}}`,
+		},
 	)
 	return map[string]any{
 		"name":   "GPT",
@@ -415,6 +435,8 @@ var gptTypeMarkers = map[string]typeMarker{
 	gptExperimentalType: {"lucide:flask-conical", 175},
 	gptOneWayType:       {"lucide:arrow-right", 95},
 	gptVerificationType: {"lucide:badge-check", 345},
+	// Used by: hue 195, which no other GPT type uses.
+	gptUsedByType: {"lucide:users", 195},
 }
 
 // typeMarkerOf is typ's marker. A type with none is a bug in this module.

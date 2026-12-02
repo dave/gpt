@@ -95,6 +95,8 @@ type markRule struct {
 	marks    map[string]map[string]any
 	// secondary is the types it gives marker type secondary.
 	secondary []string
+	// hidden is the types it gives marker type none: no marker draws.
+	hidden []string
 }
 
 // gptMarkRules is every GPT rule that keys a custom type's marker, in rule
@@ -179,8 +181,11 @@ func gptMarkRules() ([]markRule, error) {
 					return nil, err
 				}
 				mr.marks[typ] = mk
-				if em["marker-type"] == "secondary" {
+				switch em["marker-type"] {
+				case "secondary":
 					mr.secondary = append(mr.secondary, typ)
+				case "none":
+					mr.hidden = append(mr.hidden, typ)
 				}
 			}
 		}
@@ -375,6 +380,7 @@ func networkMarkRows(n *vnx.Network) ([]string, error) {
 			seen[r.Type] = true
 			l := markLook{tm.icon, tm.hue, intensityNormal, darknessNormal, outlineCircle}
 			label, order := labels[r.Type], len(rules)
+			hidden := false
 			if label == "" {
 				return fmt.Errorf("type %s has no label", r.Type)
 			}
@@ -394,6 +400,12 @@ func networkMarkRows(n *vnx.Network) ([]string, error) {
 					return fmt.Errorf("rule %q, type %s: %w", mr.name, r.Type, err)
 				}
 				label, order = mr.name, i
+				hidden = slices.Contains(mr.hidden, r.Type)
+			}
+			// A rule that gives the type marker type none hides its
+			// marker: nothing draws, so the key has no row for it.
+			if hidden {
+				continue
 			}
 			k := looks[l]
 			if k == nil {

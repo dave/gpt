@@ -118,8 +118,10 @@ func TestGPTRuleNamesGolden(t *testing.T) {
 }
 
 // Each GPT line property has one owner, except that the later Paddling rule
-// overrides route hue on wet terrain and the later One-way rule overrides
-// the dashes' stripe. Two rules are disjoint only when each
+// overrides route hue on wet terrain, the later One-way rule overrides the
+// dashes' stripe, and the Display options Terrain rules, last, override the
+// hue when Line style is Terrain (each on its own land terrain, so
+// disjoint from each other). Two rules are disjoint only when each
 // tests the same data field "is" a different value, or each tests a
 // different route type present (Regular route, Option and Variant: a route
 // highlight has one route type).
@@ -152,6 +154,15 @@ func TestGPTLineRulesOwnOnePropertyEach(t *testing.T) {
 		lines = append(lines, lineRule{r["name"].(string), items, conds, l})
 	}
 	isValue := func(conds []any) (string, any, bool) {
+		// A Display options condition (on the value, not on the item) does
+		// not tell two rules apart: leave it out.
+		var own []any
+		for _, x := range conds {
+			if x.(map[string]any)["field"] != "value" {
+				own = append(own, x)
+			}
+		}
+		conds = own
 		if len(conds) != 1 {
 			return "", nil, false
 		}
@@ -188,6 +199,12 @@ func TestGPTLineRulesOwnOnePropertyEach(t *testing.T) {
 				_, inA := a.line[k]
 				_, inB := b.line[k]
 				if k == "hue" && strings.HasPrefix(b.name, "Paddling → ") && routeTypeOf(a.conds) != "" {
+					continue
+				}
+				// Line style Terrain outranks the route hue and Paddling, on
+				// purpose, only when the value says Terrain: it is last.
+				if k == "hue" && strings.HasPrefix(b.name, "Display options: Line style Terrain, ") &&
+					!strings.HasPrefix(a.name, "Display options: ") {
 					continue
 				}
 				if k == "stripe" && strings.HasPrefix(b.name, "One-way → ") &&

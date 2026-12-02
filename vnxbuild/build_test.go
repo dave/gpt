@@ -138,11 +138,14 @@ func TestBuildFixtureKMZ(t *testing.T) {
 		t.Errorf("source %q, want fixture.kmz", st.Source)
 	}
 	// The file carries no application key of the builder's own: only the
-	// data types and rule sets.
+	// data types, the rule sets and the Display options value.
 	for _, k := range doc.AppKeys {
-		if k.Key != datatypesKey && k.Key != rulesetsKey {
-			t.Errorf("app key %q, want only %s and %s", k.Key, datatypesKey, rulesetsKey)
+		if k.Key != datatypesKey && k.Key != rulesetsKey && k.Key != valuesKey {
+			t.Errorf("app key %q, want only %s, %s and %s", k.Key, datatypesKey, rulesetsKey, valuesKey)
 		}
+	}
+	if _, ok := doc.GetAppKey(valuesKey); !ok {
+		t.Errorf("no %s key", valuesKey)
 	}
 	// GPT01: the option's start cut the first segment, so the regular route
 	// walks three arcs; the option walks its own one (or two, if the
