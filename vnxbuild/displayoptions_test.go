@@ -11,14 +11,14 @@ import (
 	"github.com/dave/vnx/go/pkg/vnx"
 )
 
-// usedBySeg is a made-up segment of code from (lat0, lon0) to (lat1, lon1).
-func usedBySeg(code string, lat0, lon0, lat1, lon1 float64) *routedata.Segment {
+// modeSeg is a made-up segment of code from (lat0, lon0) to (lat1, lon1).
+func modeSeg(code string, lat0, lon0, lat1, lon1 float64) *routedata.Segment {
 	return &routedata.Segment{Code: code, Raw: code, Terrains: []string{"TL"}, Verification: "V", Directional: "2",
 		Line: geo.Line{{Lat: lat0, Lon: lon0, Ele: 1000}, {Lat: (lat0 + lat1) / 2, Lon: (lon0 + lon1) / 2, Ele: 1000}, {Lat: lat1, Lon: lon1, Ele: 1000}}}
 }
 
-// usedByRoute adds a route of key k to sec with its per-mode lines.
-func usedByRoute(sec *routedata.Section, k routedata.RouteKey, name string, hike, raft []*routedata.Segment) {
+// modeRoute adds a route of key k to sec with its per-mode lines.
+func modeRoute(sec *routedata.Section, k routedata.RouteKey, name string, hike, raft []*routedata.Segment) {
 	r := &routedata.Route{Section: sec, Key: k, Name: name, Modes: map[globals.ModeType]*routedata.RouteModeData{}}
 	seen := map[*routedata.Segment]bool{}
 	for m, segs := range [2][]*routedata.Segment{hike, raft} {
@@ -37,31 +37,31 @@ func usedByRoute(sec *routedata.Section, k routedata.RouteKey, name string, hike
 	sec.Routes[k] = r
 }
 
-// usedByValues builds sec, adds its Used by highlights, and returns each
-// arc's Used by value.
-func usedByValues(t *testing.T, sec *routedata.Section) (*sectionBuild, map[string]string) {
+// modeValues builds sec, adds its Mode highlights, and returns each
+// arc's Mode value.
+func modeValues(t *testing.T, sec *routedata.Section) (*sectionBuild, map[string]string) {
 	t.Helper()
-	st := &Stats{Highlights: map[string]int{}, UsedByArcs: map[string]int{}}
+	st := &Stats{Highlights: map[string]int{}, ModeArcs: map[string]int{}}
 	sb, err := sectionNetwork(sec, st)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := sb.addUsedBy(st); err != nil {
+	if err := sb.addMode(st); err != nil {
 		t.Fatal(err)
 	}
 	out := map[string]string{}
 	for _, h := range sb.net.Highlights {
 		for _, r := range h.Data {
-			if r.Type != gptUsedByType {
+			if r.Type != gptModeType {
 				continue
 			}
-			v, err := bodyString(r, "used_by")
+			v, err := bodyString(r, "mode")
 			if err != nil {
 				t.Fatal(err)
 			}
 			for _, p := range h.Walk {
 				if _, dup := out[p.Arc]; dup {
-					t.Errorf("arc %s is in two Used by highlights", p.Arc)
+					t.Errorf("arc %s is in two Mode highlights", p.Arc)
 				}
 				out[p.Arc] = v
 			}
@@ -69,13 +69,13 @@ func usedByValues(t *testing.T, sec *routedata.Section) (*sectionBuild, map[stri
 	}
 	for a := range sb.net.Arcs {
 		if _, ok := out[a]; !ok {
-			t.Errorf("arc %s is in no Used by highlight", a)
+			t.Errorf("arc %s is in no Mode highlight", a)
 		}
 	}
 	return sb, out
 }
 
-// segValue is the one Used by value of every arc of segment s.
+// segValue is the one Mode value of every arc of segment s.
 func segValue(t *testing.T, sb *sectionBuild, vals map[string]string, s *routedata.Segment) string {
 	t.Helper()
 	v := ""
@@ -88,25 +88,25 @@ func segValue(t *testing.T, sb *sectionBuild, vals map[string]string, s *routeda
 	return v
 }
 
-// TestUsedByPerArc: each arc is Hikers, Packrafters or Both by the lines
+// TestModePerArc: each arc is Hiking only, Packrafting only or Both by the lines
 // that walk it, after the merge: the regular route's hiking line (RR, RH),
 // its packrafting line (RR, RP), an option's hiking line (OH) and its
 // packrafting line (OH, OP). An arc a hiking route walks and a packrafting
 // option shares (the merge makes it one arc) is Both.
-func TestUsedByPerArc(t *testing.T) {
+func TestModePerArc(t *testing.T) {
 	sec := &routedata.Section{Key: globals.SectionKey{Number: 7}, Name: "Test", Routes: map[routedata.RouteKey]*routedata.Route{}}
-	rr := usedBySeg("RR", -36.0, -71.0, -36.01, -71.0)
-	rh := usedBySeg("RH", -36.01, -71.0, -36.02, -71.0)
-	rh2 := usedBySeg("RH", -36.02, -71.0, -36.03, -71.0)
-	rp := usedBySeg("RP", -36.01, -71.0, -36.01, -70.99)
-	oh := usedBySeg("OH", -36.0, -71.0, -35.99, -71.0)
-	op := usedBySeg("OP", -35.99, -71.0, -35.98, -71.0)
+	rr := modeSeg("RR", -36.0, -71.0, -36.01, -71.0)
+	rh := modeSeg("RH", -36.01, -71.0, -36.02, -71.0)
+	rh2 := modeSeg("RH", -36.02, -71.0, -36.03, -71.0)
+	rp := modeSeg("RP", -36.01, -71.0, -36.01, -70.99)
+	oh := modeSeg("OH", -36.0, -71.0, -35.99, -71.0)
+	op := modeSeg("OP", -35.99, -71.0, -35.98, -71.0)
 	// An option of the packrafters over the regular hiking-only RH line.
-	opOverRH := usedBySeg("OP", -36.01, -71.0, -36.02, -71.0)
-	usedByRoute(sec, routedata.RouteKey{Required: globals.REGULAR}, "", []*routedata.Segment{rr, rh, rh2}, []*routedata.Segment{rr, rp})
-	usedByRoute(sec, routedata.RouteKey{Required: globals.OPTIONAL, Option: 1}, "One", []*routedata.Segment{oh}, []*routedata.Segment{oh, op})
-	usedByRoute(sec, routedata.RouteKey{Required: globals.OPTIONAL, Option: 2}, "Two", nil, []*routedata.Segment{opOverRH})
-	sb, vals := usedByValues(t, sec)
+	opOverRH := modeSeg("OP", -36.01, -71.0, -36.02, -71.0)
+	modeRoute(sec, routedata.RouteKey{Required: globals.REGULAR}, "", []*routedata.Segment{rr, rh, rh2}, []*routedata.Segment{rr, rp})
+	modeRoute(sec, routedata.RouteKey{Required: globals.OPTIONAL, Option: 1}, "One", []*routedata.Segment{oh}, []*routedata.Segment{oh, op})
+	modeRoute(sec, routedata.RouteKey{Required: globals.OPTIONAL, Option: 2}, "Two", nil, []*routedata.Segment{opOverRH})
+	sb, vals := modeValues(t, sec)
 	for _, c := range []struct {
 		seg  *routedata.Segment
 		want string
@@ -120,14 +120,14 @@ func TestUsedByPerArc(t *testing.T) {
 	}
 }
 
-// TestUsedByOfAPackraftingSection: a P section's regular route is only a
-// packrafting line, so its RR segments are Packrafters, not Both.
-func TestUsedByOfAPackraftingSection(t *testing.T) {
+// TestModeOfAPackraftingSection: a P section's regular route is only a
+// packrafting line, so its RR segments are Packrafting only, not Both.
+func TestModeOfAPackraftingSection(t *testing.T) {
 	sec := &routedata.Section{Key: globals.SectionKey{Number: 29, Suffix: "P"}, Name: "Test", Routes: map[routedata.RouteKey]*routedata.Route{}}
-	a := usedBySeg("RR", -40.0, -72.0, -40.01, -72.0)
-	b := usedBySeg("RR", -40.01, -72.0, -40.02, -72.0)
-	usedByRoute(sec, routedata.RouteKey{Required: globals.REGULAR}, "", nil, []*routedata.Segment{a, b})
-	sb, vals := usedByValues(t, sec)
+	a := modeSeg("RR", -40.0, -72.0, -40.01, -72.0)
+	b := modeSeg("RR", -40.01, -72.0, -40.02, -72.0)
+	modeRoute(sec, routedata.RouteKey{Required: globals.REGULAR}, "", nil, []*routedata.Segment{a, b})
+	sb, vals := modeValues(t, sec)
 	for _, s := range []*routedata.Segment{a, b} {
 		if got := segValue(t, sb, vals, s); got != usedPackrafters {
 			t.Errorf("%s: %q, want packrafters", s.Raw, got)
@@ -136,12 +136,12 @@ func TestUsedByOfAPackraftingSection(t *testing.T) {
 	// The two RR segments meet at a node no third arc meets: one highlight.
 	n := 0
 	for _, h := range sb.net.Highlights {
-		if len(h.Data) == 1 && h.Data[0].Type == gptUsedByType {
+		if len(h.Data) == 1 && h.Data[0].Type == gptModeType {
 			n++
 		}
 	}
 	if n != 1 {
-		t.Errorf("%d Used by highlights, want 1 (one run)", n)
+		t.Errorf("%d Mode highlights, want 1 (one run)", n)
 	}
 }
 
@@ -179,9 +179,9 @@ func TestDisplayValueEntry(t *testing.T) {
 	}
 }
 
-// TestDisplayRules: at the end of "GPT lines", the three Close rules on
-// Used by (Hikers when Show hiking is No, Packrafters when Show packrafting
-// is No, Both when both are No) and one hue per land terrain when Line style
+// TestDisplayRules: at the end of "GPT lines", the two Close rules on Mode
+// (Hiking only when Show hiking is No, Packrafting only when Show
+// packrafting is No; Both never closes) and one hue per land terrain when Line style
 // is Terrain; no Display options rule matches in the value's default state;
 // the close rule's name says "close".
 func TestDisplayRules(t *testing.T) {
@@ -198,8 +198,8 @@ func TestDisplayRules(t *testing.T) {
 			t.Errorf("rule %d %q comes after a Display options rule: they must be last", i, r["name"])
 		}
 	}
-	if len(display) != 8 {
-		t.Fatalf("%d Display options rules, want 8", len(display))
+	if len(display) != 7 {
+		t.Fatalf("%d Display options rules, want 7", len(display))
 	}
 	defaults := displayValueEntry(gptFolder)["data"].(map[string]any)
 	matchesDefault := func(c map[string]any) bool {
@@ -235,7 +235,7 @@ func TestDisplayRules(t *testing.T) {
 				if !matchesDefault(c) {
 					offInDefault = true
 				}
-			case c["type"] == gptUsedByType:
+			case c["type"] == gptModeType:
 				usedBy = c["operand"].([]any)[0].(string)
 			case c["type"] == typeTerrain:
 				terrain = c["operand"].(string)
@@ -270,7 +270,9 @@ func TestDisplayRules(t *testing.T) {
 	want := map[string]string{
 		usedHikers:      "show_hiking is_false",
 		usedPackrafters: "show_packrafting is_false",
-		usedBoth:        "show_hiking is_false,show_packrafting is_false",
+	}
+	if _, ok := closes[usedBoth]; ok || len(closes) != 2 {
+		t.Errorf("Close rules for %v, want Hiking only and Packrafting only: Both never closes", closes)
 	}
 	for v, w := range want {
 		if got := strings.Join(closes[v], ","); got != w {
@@ -292,12 +294,12 @@ func TestDisplayRules(t *testing.T) {
 	}
 }
 
-// TestUsedByTypeHasItsFieldAndMarker: the Used by type's used_by field
+// TestModeTypeHasItsFieldAndMarker: the Mode type's mode field
 // offers hikers, packrafters and both, and the type has its own marker.
-func TestUsedByTypeHasItsFieldAndMarker(t *testing.T) {
+func TestModeTypeHasItsFieldAndMarker(t *testing.T) {
 	for _, x := range gptDatatypeEntry(gptFolder)["types"].([]any) {
 		m := x.(map[string]any)
-		if m["datatype"] != gptUsedByType {
+		if m["datatype"] != gptModeType {
 			continue
 		}
 		if _, ok := m["marker"]; !ok {
@@ -308,25 +310,25 @@ func TestUsedByTypeHasItsFieldAndMarker(t *testing.T) {
 		for _, o := range f["options"].([]any) {
 			vs = append(vs, o.(map[string]any)["value"].(string))
 		}
-		if f["name"] != "used_by" || strings.Join(vs, ",") != "hikers,packrafters,both" {
+		if f["name"] != "mode" || strings.Join(vs, ",") != "hikers,packrafters,both" {
 			t.Errorf("field %v options %v", f["name"], vs)
 		}
 		return
 	}
-	t.Fatal("no Used by type")
+	t.Fatal("no Mode type")
 }
 
-// TestNoUsedByMarkerDraws: the Used by type has its marker, but the "Used by
-// → no marker" rule gives it marker type none, so a network of Used by
+// TestNoModeMarkerDraws: the Mode type has its marker, but the "Mode
+// → no marker" rule gives it marker type none, so a network of Mode
 // highlights draws no marker and its map key has no row for them: the
 // default map looks as before.
-func TestNoUsedByMarkerDraws(t *testing.T) {
+func TestNoModeMarkerDraws(t *testing.T) {
 	n := &vnx.Network{Name: "GPT99 test", Arcs: map[string]vnx.Arc{"a1": {}, "a2": {}, "a3": {}}}
 	for i, v := range []string{usedHikers, usedPackrafters, usedBoth} {
 		a := []string{"a1", "a2", "a3"}[i]
 		n.Highlights = append(n.Highlights,
 			vnx.Highlight{Walk: []vnx.Pass{{Arc: a}}, Data: routeRecords("RR")},
-			vnx.Highlight{Walk: []vnx.Pass{{Arc: a}}, Data: []vnx.Record{rec(gptUsedByType, map[string]any{"used_by": v})}})
+			vnx.Highlight{Walk: []vnx.Pass{{Arc: a}}, Data: []vnx.Record{rec(gptModeType, map[string]any{"mode": v})}})
 	}
 	rows, err := networkMarkRows(n)
 	if err != nil {
@@ -339,8 +341,8 @@ func TestNoUsedByMarkerDraws(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(key, "Used by") || strings.Contains(key, "lucide:users") {
-		t.Errorf("the map key has a Used by row:\n%s", key)
+	if strings.Contains(key, "Mode") || strings.Contains(key, "lucide:users") {
+		t.Errorf("the map key has a Mode row:\n%s", key)
 	}
 	rules, err := gptMarkRules()
 	if err != nil {
@@ -348,11 +350,11 @@ func TestNoUsedByMarkerDraws(t *testing.T) {
 	}
 	hidden := false
 	for _, mr := range rules {
-		if slices.Contains(mr.hidden, gptUsedByType) {
+		if slices.Contains(mr.hidden, gptModeType) {
 			hidden = true
 		}
 	}
 	if !hidden {
-		t.Error("no rule hides the Used by marker")
+		t.Error("no rule hides the Mode marker")
 	}
 }

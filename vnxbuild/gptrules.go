@@ -169,9 +169,9 @@ func gptRuleSets() (lines, waypoints []any, longest string, err error) {
 		// show-name No, so this rule sets it.
 		line("Terrain", []cond{dataCond(typeTerrain, "", "present", nil)}, look{"show-name": "yes"}),
 		line("Paddling", []cond{dataCond(typeTerrain, "terrain", "one_of", []any{"fjord", "lake", "river"})}, look{"hue": 210}),
-		// The Used by highlights are only for the Display options rules:
+		// The Mode highlights are only for the Display options rules:
 		// their type's marker is hidden, so the map draws nothing new.
-		gRule("Used by", hl, present(gptUsedByType), dataMarkers(gptUsedByType, nil, look{"marker-type": "none"})),
+		gRule("Mode", hl, present(gptModeType), dataMarkers(gptModeType, nil, look{"marker-type": "none"})),
 		gRule("Networks", []string{"network"}, nil, cardRec(look{"importance": 5, "show-card": "yes"})),
 	}
 	lines = append(lines, displayRules()...)
@@ -266,8 +266,8 @@ func behaviourRule(name string, items []string, conds []cond, b look) map[string
 // change the GPT lines' look. Line style is Plain (the default: today's
 // look, land red and paddling blue) or Terrain (one colour per land
 // terrain); Show hiking or Show packrafting set to No closes the stretches
-// only that group uses (the Used by highlights), and both No closes the
-// stretches both use too.
+// only that group uses (the Mode highlights: Hiking only, Packrafting
+// only). Stretches both use (Both) never close.
 const (
 	valuesKey         = "app.viatrail.values"
 	displayValueName  = "Display options"
@@ -334,18 +334,16 @@ var terrainHues = []struct {
 }
 
 // displayRules are the Display options rules, at the end of "GPT lines":
-// the Close rules on the Used by highlights, then the Terrain colours.
+// the Close rules on the Mode highlights, then the Terrain colours.
 func displayRules() []any {
 	hl := []string{"highlight"}
 	closeIt := look{"close": "yes"}
-	usedByIs := func(v string) cond { return dataCond(gptUsedByType, "used_by", "one_of", []any{v}) }
+	modeIs := func(v string) cond { return dataCond(gptModeType, "mode", "one_of", []any{v}) }
 	rules := []any{
-		behaviourRule(displayRulePrefix+"Show hiking No, Hikers", hl,
-			[]cond{valueCond(fieldShowHiking, "is_false"), usedByIs(usedHikers)}, closeIt),
-		behaviourRule(displayRulePrefix+"Show packrafting No, Packrafters", hl,
-			[]cond{valueCond(fieldShowPackraft, "is_false"), usedByIs(usedPackrafters)}, closeIt),
-		behaviourRule(displayRulePrefix+"both No, Both", hl,
-			[]cond{valueCond(fieldShowHiking, "is_false"), valueCond(fieldShowPackraft, "is_false"), usedByIs(usedBoth)}, closeIt),
+		behaviourRule(displayRulePrefix+"Show hiking No, Hiking only", hl,
+			[]cond{valueCond(fieldShowHiking, "is_false"), modeIs(usedHikers)}, closeIt),
+		behaviourRule(displayRulePrefix+"Show packrafting No, Packrafting only", hl,
+			[]cond{valueCond(fieldShowPackraft, "is_false"), modeIs(usedPackrafters)}, closeIt),
 	}
 	for _, t := range terrainHues {
 		rules = append(rules, gRule(displayRulePrefix+"Line style Terrain, "+t.name, hl,

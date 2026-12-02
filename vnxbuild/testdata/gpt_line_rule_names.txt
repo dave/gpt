@@ -5,11 +5,10 @@ Experimental, approximate or unverified route → dashed line
 One-way → dotted line
 Terrain → name
 Paddling → blue line
-Used by → no marker
+Mode → no marker
 Networks → card, importance +5
-Display options: Show hiking No, Hikers → close
-Display options: Show packrafting No, Packrafters → close
-Display options: both No, Both → close
+Display options: Show hiking No, Hiking only → close
+Display options: Show packrafting No, Packrafting only → close
 Display options: Line style Terrain, Trail → green line
 Display options: Line style Terrain, Major road → orange line
 Display options: Line style Terrain, Minor road → yellow line

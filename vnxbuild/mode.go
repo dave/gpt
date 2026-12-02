@@ -9,7 +9,7 @@ import (
 	"github.com/dave/vnx/go/pkg/vnx"
 )
 
-// The Used by values: who travels a stretch.
+// The Mode values: who travels a stretch.
 const (
 	usedHikers      = "hikers"
 	usedPackrafters = "packrafters"
@@ -49,8 +49,8 @@ func (sb *sectionBuild) arcModes() (map[string][2]bool, error) {
 	return out, nil
 }
 
-// usedByOf is an arc's Used by value.
-func usedByOf(m [2]bool) (string, error) {
+// modeOfArc is an arc's Mode value.
+func modeOfArc(m [2]bool) (string, error) {
 	switch {
 	case m[globals.HIKE] && m[globals.RAFT]:
 		return usedBoth, nil
@@ -62,13 +62,13 @@ func usedByOf(m [2]bool) (string, error) {
 	return "", fmt.Errorf("no line walks it")
 }
 
-// addUsedBy writes the Used by highlights: after the merge, each arc of the
+// addMode writes the Mode highlights: after the merge, each arc of the
 // network is Hikers, Packrafters or Both by the lines that walk it, and one
 // highlight walks each chain of arcs with one value that meet end to end at
 // nodes no third arc meets, each arc in one highlight only. Arcs are taken
 // in id order, so a build is the same each time. An arc no line walks is an
 // error: every arc is some segment's.
-func (sb *sectionBuild) addUsedBy(st *Stats) error {
+func (sb *sectionBuild) addMode(st *Stats) error {
 	modes, err := sb.arcModes()
 	if err != nil {
 		return err
@@ -77,7 +77,7 @@ func (sb *sectionBuild) addUsedBy(st *Stats) error {
 	at := map[string][]string{} // the arcs at each node
 	var ids []string
 	for k, a := range sb.net.Arcs {
-		v, err := usedByOf(modes[k])
+		v, err := modeOfArc(modes[k])
 		if err != nil {
 			return fmt.Errorf("%s: arc %q: %w", sb.net.Name, k, err)
 		}
@@ -146,9 +146,9 @@ func (sb *sectionBuild) addUsedBy(st *Stats) error {
 		ps[len(ps)-1].To = &vnx.Endpoint{Node: nodes[len(nodes)-1]}
 		v := value[k]
 		sb.net.Highlights = append(sb.net.Highlights, vnx.Highlight{Walk: ps,
-			Data: []vnx.Record{rec(gptUsedByType, map[string]any{"used_by": v})}})
+			Data: []vnx.Record{rec(gptModeType, map[string]any{"mode": v})}})
 		st.Highlights["used by"]++
-		st.UsedByArcs[v] += len(arcs)
+		st.ModeArcs[v] += len(arcs)
 	}
 	return nil
 }

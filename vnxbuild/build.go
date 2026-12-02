@@ -78,7 +78,7 @@ type Stats struct {
 	AltBackwards, AltCut     int
 	AltPrunedArcs            int
 	AltCutShared             int            // cut arcs kept because another route walks them
-	UsedByArcs               map[string]int // arcs by Used by value
+	ModeArcs                 map[string]int // arcs by Mode value
 	AltLinked, AltOutAndBack []string
 	AltDirect                []string
 	AltKeptTails             []string
@@ -163,7 +163,7 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 		return nil, nil, err
 	}
 	st := &Stats{Source: filepath.Base(o.Input), SHA256: sum, Highlights: map[string]int{},
-		Library: map[string]int{}, LibraryRecs: map[string]int{}, Notes: map[string]int{}, UsedByArcs: map[string]int{}}
+		Library: map[string]int{}, LibraryRecs: map[string]int{}, Notes: map[string]int{}, ModeArcs: map[string]int{}}
 	if err := checkBranches(data, o.Rulings); err != nil {
 		return nil, nil, err
 	}
@@ -215,7 +215,7 @@ func Build(ctx context.Context, o Options) (*vnx.Document, *Stats, error) {
 		}
 		st.AltPrunedArcs += pruned
 		st.AltCutShared += sb.sharedCuts
-		if err := sb.addUsedBy(st); err != nil {
+		if err := sb.addMode(st); err != nil {
 			return nil, nil, err
 		}
 		st.SplitArcs += sb.canon.splits
