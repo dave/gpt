@@ -111,8 +111,8 @@ func TestModePerArc(t *testing.T) {
 		seg  *routedata.Segment
 		want string
 	}{
-		{rr, usedBoth}, {rh, usedBoth}, {rh2, usedHikers}, {rp, usedPackrafters},
-		{oh, usedBoth}, {op, usedPackrafters}, {opOverRH, usedBoth},
+		{rr, modeBoth}, {rh, modeBoth}, {rh2, modeHikers}, {rp, modePackrafters},
+		{oh, modeBoth}, {op, modePackrafters}, {opOverRH, modeBoth},
 	} {
 		if got := segValue(t, sb, vals, c.seg); got != c.want {
 			t.Errorf("%s from %v: %q, want %q", c.seg.Code, c.seg.Line.Start(), got, c.want)
@@ -120,16 +120,19 @@ func TestModePerArc(t *testing.T) {
 	}
 }
 
-// TestModeOfAPackraftingSection: a P section's regular route is only a
-// packrafting line, so its RR segments are Packrafting only, not Both.
-func TestModeOfAPackraftingSection(t *testing.T) {
+// TestModeReadsRouteModes: Mode is read from the route's per-mode lines
+// (route.Modes), not from the segment code. The made-up route here has RR
+// segments in a packrafting line only, so they are Packrafting only, not
+// Both. (In GPT's real data RR is always in the hiking line too; a P
+// section's packrafting segments are RP.)
+func TestModeReadsRouteModes(t *testing.T) {
 	sec := &routedata.Section{Key: globals.SectionKey{Number: 29, Suffix: "P"}, Name: "Test", Routes: map[routedata.RouteKey]*routedata.Route{}}
 	a := modeSeg("RR", -40.0, -72.0, -40.01, -72.0)
 	b := modeSeg("RR", -40.01, -72.0, -40.02, -72.0)
 	modeRoute(sec, routedata.RouteKey{Required: globals.REGULAR}, "", nil, []*routedata.Segment{a, b})
 	sb, vals := modeValues(t, sec)
 	for _, s := range []*routedata.Segment{a, b} {
-		if got := segValue(t, sb, vals, s); got != usedPackrafters {
+		if got := segValue(t, sb, vals, s); got != modePackrafters {
 			t.Errorf("%s: %q, want packrafters", s.Raw, got)
 		}
 	}
@@ -224,7 +227,7 @@ func TestDisplayRules(t *testing.T) {
 	hues := map[string]int{}
 	for _, r := range display {
 		name := r["name"].(string)
-		offInDefault, usedBy, terrain := false, "", ""
+		offInDefault, mode, terrain := false, "", ""
 		for _, x := range r["conditions"].([]any) {
 			c := x.(map[string]any)
 			switch {
@@ -236,7 +239,7 @@ func TestDisplayRules(t *testing.T) {
 					offInDefault = true
 				}
 			case c["type"] == gptModeType:
-				usedBy = c["operand"].([]any)[0].(string)
+				mode = c["operand"].([]any)[0].(string)
 			case c["type"] == typeTerrain:
 				terrain = c["operand"].(string)
 			default:
@@ -247,7 +250,7 @@ func TestDisplayRules(t *testing.T) {
 			t.Errorf("%q matches in the default state", name)
 		}
 		switch {
-		case usedBy != "":
+		case mode != "":
 			b, ok := r["behaviour"].(map[string]any)
 			if !ok || b["close"] != "yes" || r["style"] != nil || !strings.HasSuffix(name, " → close") {
 				t.Errorf("%q: behaviour %v, style %v, want close only", name, r["behaviour"], r["style"])
@@ -258,7 +261,7 @@ func TestDisplayRules(t *testing.T) {
 					fs = append(fs, c["data-field"].(string)+" "+c["operator"].(string))
 				}
 			}
-			closes[usedBy] = fs
+			closes[mode] = fs
 		case terrain != "":
 			l, ok, err := ruleRecord(r, typeStyleLine)
 			if err != nil || !ok || len(l) != 2 {
@@ -268,10 +271,10 @@ func TestDisplayRules(t *testing.T) {
 		}
 	}
 	want := map[string]string{
-		usedHikers:      "show_hiking is_false",
-		usedPackrafters: "show_packrafting is_false",
+		modeHikers:      "show_hiking is_false",
+		modePackrafters: "show_packrafting is_false",
 	}
-	if _, ok := closes[usedBoth]; ok || len(closes) != 2 {
+	if _, ok := closes[modeBoth]; ok || len(closes) != 2 {
 		t.Errorf("Close rules for %v, want Hiking only and Packrafting only: Both never closes", closes)
 	}
 	for v, w := range want {
@@ -324,7 +327,7 @@ func TestModeTypeHasItsFieldAndMarker(t *testing.T) {
 // default map looks as before.
 func TestNoModeMarkerDraws(t *testing.T) {
 	n := &vnx.Network{Name: "GPT99 test", Arcs: map[string]vnx.Arc{"a1": {}, "a2": {}, "a3": {}}}
-	for i, v := range []string{usedHikers, usedPackrafters, usedBoth} {
+	for i, v := range []string{modeHikers, modePackrafters, modeBoth} {
 		a := []string{"a1", "a2", "a3"}[i]
 		n.Highlights = append(n.Highlights,
 			vnx.Highlight{Walk: []vnx.Pass{{Arc: a}}, Data: routeRecords("RR")},
@@ -356,5 +359,60 @@ func TestNoModeMarkerDraws(t *testing.T) {
 	}
 	if !hidden {
 		t.Error("no rule hides the Mode marker")
+	}
+}
+
+// TestModeSkipsHikingAlternatives: the hiking alternatives route is a
+// packrafting-mode line of RH segments. arcModes skips it, so the RH arcs
+// stay Hiking only; counted, they would be Both and Show hiking = No would
+// close almost nothing.
+func TestModeSkipsHikingAlternatives(t *testing.T) {
+	sec := &routedata.Section{Key: globals.SectionKey{Number: 8}, Name: "Test", Routes: map[routedata.RouteKey]*routedata.Route{}}
+	rr := modeSeg("RR", -37.0, -71.0, -37.01, -71.0)
+	rh := modeSeg("RH", -37.01, -71.0, -37.02, -71.0)
+	rp := modeSeg("RP", -37.01, -71.0, -37.01, -70.99)
+	modeRoute(sec, routedata.RouteKey{Required: globals.REGULAR}, "", []*routedata.Segment{rr, rh}, []*routedata.Segment{rr, rp})
+	modeRoute(sec, routedata.RouteKey{Required: globals.OPTIONAL, Alternatives: true, AlternativesIndex: 1}, "", nil, []*routedata.Segment{rh})
+	sb, vals := modeValues(t, sec)
+	if got := segValue(t, sb, vals, rh); got != modeHikers {
+		t.Errorf("RH: %q, want %q", got, modeHikers)
+	}
+}
+
+// modeErr builds sec and returns addMode's error.
+func modeErr(t *testing.T, sec *routedata.Section) error {
+	t.Helper()
+	st := &Stats{Highlights: map[string]int{}, ModeArcs: map[string]int{}}
+	sb, err := sectionNetwork(sec, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sb.addMode(st)
+}
+
+// TestModeErrorArcNoLineWalks: an arc of the network that no mode line
+// walks is an error, not a silent value.
+func TestModeErrorArcNoLineWalks(t *testing.T) {
+	sec := &routedata.Section{Key: globals.SectionKey{Number: 9}, Name: "Test", Routes: map[routedata.RouteKey]*routedata.Route{}}
+	a := modeSeg("RR", -38.0, -71.0, -38.01, -71.0)
+	b := modeSeg("RR", -38.01, -71.0, -38.02, -71.0)
+	modeRoute(sec, routedata.RouteKey{Required: globals.REGULAR}, "", []*routedata.Segment{a, b}, nil)
+	// b stays in the route's segments but leaves its hiking line.
+	sec.Routes[routedata.RouteKey{Required: globals.REGULAR}].Modes[globals.HIKE].Segments = []*routedata.Segment{a}
+	if err := modeErr(t, sec); err == nil || !strings.Contains(err.Error(), "no line walks it") {
+		t.Errorf("err %v, want no line walks it", err)
+	}
+}
+
+// TestModeErrorUnknownMode: a route with a mode other than hiking or
+// packrafting is an error.
+func TestModeErrorUnknownMode(t *testing.T) {
+	sec := &routedata.Section{Key: globals.SectionKey{Number: 10}, Name: "Test", Routes: map[routedata.RouteKey]*routedata.Route{}}
+	a := modeSeg("RR", -39.0, -71.0, -39.01, -71.0)
+	modeRoute(sec, routedata.RouteKey{Required: globals.REGULAR}, "", []*routedata.Segment{a}, []*routedata.Segment{a})
+	r := sec.Routes[routedata.RouteKey{Required: globals.REGULAR}]
+	r.Modes[globals.ModeType(2)] = &routedata.RouteModeData{Segments: []*routedata.Segment{a}}
+	if err := modeErr(t, sec); err == nil || !strings.Contains(err.Error(), "has mode 2") {
+		t.Errorf("err %v, want has mode 2", err)
 	}
 }

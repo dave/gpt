@@ -367,9 +367,9 @@ func gptDatatypeEntry(folder string) map[string]any {
 				map[string]any{
 					"name": "mode", "kind": "enum", "label": label("Mode", "Mode"),
 					"options": []any{
-						option(usedHikers, "Hiking only", "Randonnée seule"),
-						option(usedPackrafters, "Packrafting only", "Packraft seul"),
-						option(usedBoth, "Both", "Les deux"),
+						option(modeHikers, "Hiking only", "Randonnée seule"),
+						option(modePackrafters, "Packrafting only", "Packraft seul"),
+						option(modeBoth, "Both", "Les deux"),
 					},
 				},
 			},

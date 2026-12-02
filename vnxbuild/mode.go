@@ -11,17 +11,20 @@ import (
 
 // The Mode values: who travels a stretch.
 const (
-	usedHikers      = "hikers"
-	usedPackrafters = "packrafters"
-	usedBoth        = "both"
+	modeHikers      = "hikers"
+	modePackrafters = "packrafters"
+	modeBoth        = "both"
 )
 
 // arcModes is, for each arc of the section's network, whether a hiking line
 // and whether a packrafting line walks it. A line is a mode's segments of
 // one route (routedata's per-mode Segments): the regular route's hiking
 // line is RR and RH, its packrafting line RR and RP; an option's hiking
-// line OH, its packrafting line OH and OP. The hiking alternatives are left
-// out: their RH segments are in the regular hiking line already.
+// line OH, its packrafting line OH and OP. The hiking alternatives route
+// (GPT's export lists it as "hiking alternatives") is a packrafting-mode
+// line made of RH segments. It is left out: counting it would make every RH
+// arc Both, so Show hiking = No would close almost nothing. Skipped, the RH
+// arcs stay Hiking only.
 func (sb *sectionBuild) arcModes() (map[string][2]bool, error) {
 	out := map[string][2]bool{}
 	for _, rk := range sb.section.RouteKeys {
@@ -53,11 +56,11 @@ func (sb *sectionBuild) arcModes() (map[string][2]bool, error) {
 func modeOfArc(m [2]bool) (string, error) {
 	switch {
 	case m[globals.HIKE] && m[globals.RAFT]:
-		return usedBoth, nil
+		return modeBoth, nil
 	case m[globals.HIKE]:
-		return usedHikers, nil
+		return modeHikers, nil
 	case m[globals.RAFT]:
-		return usedPackrafters, nil
+		return modePackrafters, nil
 	}
 	return "", fmt.Errorf("no line walks it")
 }
@@ -147,7 +150,7 @@ func (sb *sectionBuild) addMode(st *Stats) error {
 		v := value[k]
 		sb.net.Highlights = append(sb.net.Highlights, vnx.Highlight{Walk: ps,
 			Data: []vnx.Record{rec(gptModeType, map[string]any{"mode": v})}})
-		st.Highlights["used by"]++
+		st.Highlights["mode"]++
 		st.ModeArcs[v] += len(arcs)
 	}
 	return nil

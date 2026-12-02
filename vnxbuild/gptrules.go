@@ -341,9 +341,9 @@ func displayRules() []any {
 	modeIs := func(v string) cond { return dataCond(gptModeType, "mode", "one_of", []any{v}) }
 	rules := []any{
 		behaviourRule(displayRulePrefix+"Show hiking No, Hiking only", hl,
-			[]cond{valueCond(fieldShowHiking, "is_false"), modeIs(usedHikers)}, closeIt),
+			[]cond{valueCond(fieldShowHiking, "is_false"), modeIs(modeHikers)}, closeIt),
 		behaviourRule(displayRulePrefix+"Show packrafting No, Packrafting only", hl,
-			[]cond{valueCond(fieldShowPackraft, "is_false"), modeIs(usedPackrafters)}, closeIt),
+			[]cond{valueCond(fieldShowPackraft, "is_false"), modeIs(modePackrafters)}, closeIt),
 	}
 	for _, t := range terrainHues {
 		rules = append(rules, gRule(displayRulePrefix+"Line style Terrain, "+t.name, hl,
