@@ -42,6 +42,7 @@ func Main() error {
 	output := flag.String("output", "./output", "output dir")
 	renames := flag.Bool("renames", false, "create rename log file and RESET legacy names in master file")
 	stamp := flag.String("stamp", fmt.Sprintf("%04d%02d%02d", time.Now().Year(), time.Now().Month(), time.Now().Day()), "date stamp for output files")
+	stampKMZ := flag.Bool("stamp-kmz", false, "also stamp track and waypoint KMZ filenames for Google Earth and smartphones")
 	version := flag.Bool("version", false, "show version")
 	flag.Parse()
 
@@ -144,11 +145,15 @@ func Main() error {
 		return fmt.Errorf("saving generic gps files: %w", err)
 	}
 
-	if err := data.SaveKmlTracks(*output, *stamp); err != nil {
+	var kmzStamp string
+	if *stampKMZ {
+		kmzStamp = *stamp
+	}
+	if err := data.SaveKmlTracks(*output, kmzStamp); err != nil {
 		return fmt.Errorf("saving generic gps files: %w", err)
 	}
 
-	if err := data.SaveKmlWaypoints(*output, *stamp); err != nil {
+	if err := data.SaveKmlWaypoints(*output, kmzStamp); err != nil {
 		return fmt.Errorf("saving generic gps files: %w", err)
 	}
 

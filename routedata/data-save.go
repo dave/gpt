@@ -359,6 +359,14 @@ func (d *Data) getWaypointFolders(legacy *LegacyRenameHolder) (regularStartEndFo
 	return
 }
 
+func saveKMZ(root kml.Root, dpath, folder, stamp string) error {
+	name := root.Document.Name
+	if stamp != "" {
+		name = fmt.Sprintf("%s (%s).kmz", strings.TrimSuffix(name, ".kmz"), stamp)
+	}
+	return root.Save(filepath.Join(dpath, "KMZ File (For Google Earth and Smartphones)", folder, name))
+}
+
 func (d *Data) SaveKmlWaypoints(dpath string, stamp string) error {
 	logln("saving kml waypoints")
 	/*
@@ -394,7 +402,7 @@ func (d *Data) SaveKmlWaypoints(dpath string, stamp string) error {
 			Styles: segmentStyles(),
 		},
 	}
-	if err := all.Save(filepath.Join(dpath, "KMZ File (For Google Earth and Smartphones)", "Waypoints", "All Points.kmz")); err != nil {
+	if err := saveKMZ(all, dpath, "Waypoints", stamp); err != nil {
 		return fmt.Errorf("saving All Points.kmz: %w", err)
 	}
 
@@ -406,7 +414,7 @@ func (d *Data) SaveKmlWaypoints(dpath string, stamp string) error {
 			Styles:  segmentStyles(),
 		},
 	}
-	if err := imp.Save(filepath.Join(dpath, "KMZ File (For Google Earth and Smartphones)", "Waypoints", "Important Information.kmz")); err != nil {
+	if err := saveKMZ(imp, dpath, "Waypoints", stamp); err != nil {
 		return fmt.Errorf("saving Important Information.kmz: %w", err)
 	}
 
@@ -418,7 +426,7 @@ func (d *Data) SaveKmlWaypoints(dpath string, stamp string) error {
 			Styles:  segmentStyles(),
 		},
 	}
-	if err := res.Save(filepath.Join(dpath, "KMZ File (For Google Earth and Smartphones)", "Waypoints", "Resupply Locations.kmz")); err != nil {
+	if err := saveKMZ(res, dpath, "Waypoints", stamp); err != nil {
 		return fmt.Errorf("saving Resupply Locations.kmz: %w", err)
 	}
 
@@ -430,7 +438,7 @@ func (d *Data) SaveKmlWaypoints(dpath string, stamp string) error {
 			Styles:  segmentStyles(),
 		},
 	}
-	if err := regStart.Save(filepath.Join(dpath, "KMZ File (For Google Earth and Smartphones)", "Waypoints", "Section Start Points (regular).kmz")); err != nil {
+	if err := saveKMZ(regStart, dpath, "Waypoints", stamp); err != nil {
 		return fmt.Errorf("saving Section Start Points (regular).kmz: %w", err)
 	}
 
@@ -442,7 +450,7 @@ func (d *Data) SaveKmlWaypoints(dpath string, stamp string) error {
 			Styles:  segmentStyles(),
 		},
 	}
-	if err := optStart.Save(filepath.Join(dpath, "KMZ File (For Google Earth and Smartphones)", "Waypoints", "Section Start Points (optional).kmz")); err != nil {
+	if err := saveKMZ(optStart, dpath, "Waypoints", stamp); err != nil {
 		return fmt.Errorf("saving Section Start Points (optional).kmz: %w", err)
 	}
 
@@ -454,7 +462,7 @@ func (d *Data) SaveKmlWaypoints(dpath string, stamp string) error {
 			Styles:  segmentStyles(),
 		},
 	}
-	if err := way.Save(filepath.Join(dpath, "KMZ File (For Google Earth and Smartphones)", "Waypoints", "Waypoints.kmz")); err != nil {
+	if err := saveKMZ(way, dpath, "Waypoints", stamp); err != nil {
 		return fmt.Errorf("saving Waypoints.kmz: %w", err)
 	}
 
@@ -593,7 +601,7 @@ func (d *Data) SaveKmlTracks(dpath string, stamp string) error {
 			Styles: segmentStyles(),
 		},
 	}
-	if err := all.Save(filepath.Join(dpath, "KMZ File (For Google Earth and Smartphones)", "Tracks", "All Tracks.kmz")); err != nil {
+	if err := saveKMZ(all, dpath, "Tracks", stamp); err != nil {
 		return fmt.Errorf("saving All Tracks.kmz: %w", err)
 	}
 	regular := kml.Root{
@@ -605,7 +613,7 @@ func (d *Data) SaveKmlTracks(dpath string, stamp string) error {
 			Styles:  segmentStyles(),
 		},
 	}
-	if err := regular.Save(filepath.Join(dpath, "KMZ File (For Google Earth and Smartphones)", "Tracks", "Regular Tracks.kmz")); err != nil {
+	if err := saveKMZ(regular, dpath, "Tracks", stamp); err != nil {
 		return fmt.Errorf("saving Regular Tracks.kmz: %w", err)
 	}
 	optional := kml.Root{
@@ -617,7 +625,7 @@ func (d *Data) SaveKmlTracks(dpath string, stamp string) error {
 			Styles:  segmentStyles(),
 		},
 	}
-	if err := optional.Save(filepath.Join(dpath, "KMZ File (For Google Earth and Smartphones)", "Tracks", "Optional Tracks.kmz")); err != nil {
+	if err := saveKMZ(optional, dpath, "Tracks", stamp); err != nil {
 		return fmt.Errorf("saving Optional Tracks.kmz: %w", err)
 	}
 

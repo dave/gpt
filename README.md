@@ -30,6 +30,10 @@ Create an empty directory, and copy `GPT Master.kmz` into it. This file is inclu
 Run the `gpt` command in that directory. 
 
 The command will create a new directory `output` with the output files.
+
+Use `gpt -stamp-kmz` to date the track and waypoint KMZ filenames for Google Earth and smartphones.
+For example, `gpt -stamp-kmz -stamp 20241114` produces `All Tracks (20241114).kmz`.
+Without `-stamp-kmz`, KMZ filenames stay unchanged.
  
 
 ```
@@ -41,7 +45,9 @@ Usage of gpt:
   -points string
     	all points file (default "./All Points.kmz")
   -stamp string
-    	date stamp for output files (default "20200403")
+        date stamp for output files (default today's date in YYYYMMDD format)
+  -stamp-kmz
+        also stamp track and waypoint KMZ filenames for Google Earth and smartphones
   -tracks string
     	all tracks file (default "./All Tracks.kmz")
   -version
